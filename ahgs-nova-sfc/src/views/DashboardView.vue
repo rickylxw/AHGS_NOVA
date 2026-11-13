@@ -51,14 +51,18 @@ async function loadRecent() {
 }
 
 onMounted(async () => {
-    recent.value = await loadRecent();
-    rankings.value = await Promise.all(
-        store.problems.map(p =>
-            api(`/api/ranking/${p.key}`)
-                .then(r => ({ p, entries: r.entries ?? [] }))
-                .catch(() => ({ p, entries: [] }))
-        )
-    );
+    const [recentList, rankList] = await Promise.all([
+        loadRecent(),
+        Promise.all(
+            store.problems.map(p =>
+                api(`/api/ranking/${p.key}`)
+                    .then(r => ({ p, entries: r.entries ?? [] }))
+                    .catch(() => ({ p, entries: [] }))
+            )
+        ),
+    ]);
+    recent.value = recentList;
+    rankings.value = rankList;
 });
 
 const userCount = computed(() => {

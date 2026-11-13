@@ -48,11 +48,28 @@ const yTicks = computed(() =>
 const xTicks = computed(() => {
     if (!scale.value) return [];
     const { X, xlo, xhi } = scale.value;
+    const pts = allPoints.value;
+    const rawMin = Math.min(...pts.map(p => p.x));
+    const rawMax = Math.max(...pts.map(p => p.x));
+    // 当横轴为小数点数较少（如代数 1..5）且使用格式化器时，按整数刻度步进并去重，避免出现重复的「第1代 第1代」
+    const allInt = pts.every(p => Number.isInteger(p.x));
+    if (allInt && rawMax - rawMin <= 12 && rawMax >= rawMin) {
+        const step = Math.max(1, Math.ceil((rawMax - rawMin) / 8));
+        const out = [];
+        for (let x = rawMin; x <= rawMax; x += step) {
+            out.push({ x: X(x), label: props.xFormat ? props.xFormat(x) : fmtTick(x) });
+        }
+        return out;
+    }
     const nx = Math.min(8, Math.max(2, Math.round((props.width - pad.l - pad.r) / 90)));
     const out = [];
+    const seen = new Set();
     for (let i = 0; i <= nx; i++) {
         const x = xlo + ((xhi - xlo) * i) / nx;
-        out.push({ x: X(x), label: props.xFormat ? props.xFormat(x) : fmtTick(x) });
+        const label = props.xFormat ? props.xFormat(x) : fmtTick(x);
+        if (props.xFormat && seen.has(label)) continue;
+        seen.add(label);
+        out.push({ x: X(x), label });
     }
     return out;
 });

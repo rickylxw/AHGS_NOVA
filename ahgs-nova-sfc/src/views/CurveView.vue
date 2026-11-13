@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { api, fetchInstances, fetchRecentSubmissions, getToken } from "../lib/api";
-import { MAINTENANCE_PAUSE_HINT, STATUS_ACTIVE, STATUS_LABEL, ERROR_CATEGORY, isViolationFlag } from "../lib/constants";
+import { FW_LABEL, MAINTENANCE_PAUSE_HINT, STATUS_ACTIVE, STATUS_LABEL, ERROR_CATEGORY, isViolationFlag } from "../lib/constants";
 import { store, toast, openHeurDrawer } from "../lib/store";
 import { fmtObj, fmtTokens, fmtTime, fullName, isAscend, fullNum } from "../lib/format";
 import LineChart from "../charts/LineChart.vue";
@@ -73,35 +73,37 @@ async function refreshRuns() {
     }
 }
 
-onMounted(async () => {
-    await refreshRuns();
-    mySubs.value = getToken()
-        ? await api("/api/submissions/my").then(r => r.submissions ?? []).catch(() => [])
-        : [];
-    recent.value = await fetchRecentSubmissions({ page: 1, pageSize: 50, sort: "time" })
-        .then(r => r.submissions ?? [])
-        .catch(() => []);
+onMounted(() => {
+    const runP = props.params.get("run");
+    const idP = props.params.get("id");
+    // 优先并行拉取目标 Run / 提交，避免被下拉列表和全赛道排行榜串行阻塞
+    if (runP) {
+        source.value = { type: "run", id: Number(runP) };
+        runSel.value = runP;
+        state.value = "loading";
+        loadRun();
+    } else if (idP) {
+        source.value = { type: "submission", id: idP };
+        state.value = "loading";
+        loadSubmission(idP);
+    }
+
+    refreshRuns();
     if (getToken()) {
-        myRanks.value = await api("/api/ranking/me").then(r => r.entries ?? []).catch(() => []);
-        instances.value = await fetchInstances().catch(() => []);
-        // 公开榜单联表不阻塞主内容加载：联出后 mineCompare 经响应式自动刷新
+        api("/api/submissions/my").then(r => (mySubs.value = r.submissions ?? [])).catch(() => {});
+        api("/api/ranking/me").then(r => (myRanks.value = r.entries ?? [])).catch(() => {});
+        fetchInstances().then(list => (instances.value = list)).catch(() => {});
         loadOwnBoardEntries();
     }
+    fetchRecentSubmissions({ page: 1, pageSize: 50, sort: "time" })
+        .then(r => (recent.value = r.submissions ?? []))
+        .catch(() => {});
+
     // 最近 Run 卡片实时性：任务状态在服务器后台自行推进（排队→运行→评估→完成），
     // 仅挂载时拉一次会一直停在旧状态；轻量轮询（10s），页面不可见时跳过
     runsTimer = setInterval(() => {
         if (!document.hidden && getToken()) refreshRuns();
     }, 10000);
-    const runP = props.params.get("run");
-    const idP = props.params.get("id");
-    if (runP) {
-        source.value = { type: "run", id: Number(runP) };
-        runSel.value = runP;
-        loadRun();
-    } else if (idP) {
-        source.value = { type: "submission", id: idP };
-        loadSubmission(idP);
-    }
 });
 
 /** 从各赛道公开榜单联出我自己的条目（内置赛道才有公开榜，自定义赛道跳过走 me 兜底） */
@@ -1053,8 +1055,6 @@ function genHint(g, gi) {
                         <span class="mono" style="font-weight: 800" :title="'完整值：' + fullNum(mineCompare.cur)">{{ fmtObj(mineCompare.cur) }}</span>
                         <span class="hint">vs 我的最好</span>
                         <span class="mono" :title="'完整值：' + fullNum(mineCompare.myBest)">{{ fmtObj(mineCompare.myBest) }}</span>
-                        <span v-if="mineCompare.atBest" class="delta-up">🏆 已达个人最优（当前第 {{ mineCompare.rank }} 名）</span>
-                        <span v-if="mineCompare.failed" class="delta-down">🚫 该赛道暂无有效排名分（新评估未通过）</span>
                         <span v-if="mineCompare.failed" class="delta-down">🚫 该赛道暂无有效排名分（新评估未通过）</span>
                         <span v-else-if="mineCompare.atBest" class="delta-up">🏆 已达个人最优（当前第 {{ mineCompare.rank }} 名）</span>
                         <span v-else class="delta-down">距个人最优 +{{ mineCompare.deltaPct.toFixed(2) }}%（当前第 {{ mineCompare.rank }} 名）</span>

@@ -4,6 +4,7 @@ import { computed, reactive, ref } from "vue";
 import { store } from "../lib/store";
 import { apiBase, getStoredUser } from "../lib/api";
 import { REPO_URL } from "../lib/constants";
+import { APP_VERSION } from "../lib/version";
 import { fullName } from "../lib/format";
 
 const emit = defineEmits(["close"]);
@@ -28,7 +29,7 @@ const issueUrl = computed(() => {
         "## 环境信息（自动生成）",
         `- 平台账号：${u ? fullName(u) + "（" + u.username + "，ID " + u.id + "）" : "未登录"}`,
         `- 页面：${location.hash || "#/"}`,
-        `- 前端版本：v${"2.4.1"}（SFC）`,
+        `- 前端版本：${APP_VERSION}（SFC）`,
         `- 接口地址：${apiBase()}`,
         `- 浏览器：${navigator.userAgent}`,
         `- 时间：${new Date().toLocaleString("zh-CN")}`,

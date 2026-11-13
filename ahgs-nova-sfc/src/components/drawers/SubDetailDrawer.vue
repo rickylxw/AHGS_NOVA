@@ -28,6 +28,11 @@ onMounted(async () => {
 function isLoadErr() {
     return err.value.startsWith("加载失败");
 }
+function openCurve() {
+    const id = d.value?.id ?? props.sid;
+    closeDrawer();
+    navToCurve(id);
+}
 </script>
 
 <template>
@@ -78,7 +83,7 @@ function isLoadErr() {
                 <CodeBlock :code="d.algorithm ?? ''" />
             </div>
             <button class="btn primary" style="width: 100%; margin-top: 8px"
-                @click="navToCurve(d.id ?? sid)">📈 查看进化曲线分析</button>
+                @click="openCurve">📈 查看进化曲线分析</button>
         </template>
     </div>
 </template>

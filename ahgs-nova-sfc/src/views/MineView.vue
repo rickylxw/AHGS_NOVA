@@ -756,25 +756,16 @@ watch(
 
 async function loadRecords() {
     recordsLoading.value = true;
-    const t0 = Date.now();
-    const probe = await Promise.race([
-        Promise.all([
-            api("/api/ranking/me").then(r => "rank OK " + r.entries.length).catch(e => "rank FAIL " + e.status + " " + e.message.slice(0, 40)),
-            api("/api/submissions/my").then(r => "subs OK " + r.submissions.length).catch(e => "subs FAIL " + e.status + " " + e.message.slice(0, 40)),
-        ]),
-        new Promise(res => setTimeout(() => res("HANG>5s"), 5000)),
-    ]);
-    document.documentElement.setAttribute("data-probe", String(probe) + " @" + (Date.now() - t0) + "ms");
-    const [r1, r2] = await Promise.all([
+    const [r1, r2, rankings] = await Promise.all([
         api("/api/ranking/me").then(r => r.entries ?? []).catch(() => []),
         api("/api/submissions/my").then(r => r.submissions ?? []).catch(() => []),
+        Promise.all(
+            store.problems.map(p => api("/api/ranking/" + p.key).then(r => r.entries ?? []).catch(() => []))
+        ),
     ]);
     ranks.value = r1;
     mySubs.value = r2;
     // 各赛道第一名（用于速览行展示榜首成绩与差距）+ 我在公开榜单的条目（holdout 判定用）
-    const rankings = await Promise.all(
-        store.problems.map(p => api("/api/ranking/" + p.key).then(r => r.entries ?? []).catch(() => []))
-    );
     const m = new Map();
     const own = new Map();
     const myId = store.user?.id ?? getStoredUser()?.id ?? null;
@@ -811,10 +802,12 @@ async function loadInstances() {
         ]);
         const t1 = new Map();
         const mb = new Map();
+        const myId = store.user?.id ?? getStoredUser()?.id ?? null;
         pkeys.forEach((k, idx) => {
-            const top = (rankLists[idx] ?? []).find(e => e.rank === 1);
+            const list = rankLists[idx] ?? [];
+            const top = list.find(e => e.rank === 1);
             if (top) t1.set(k, top);
-            const mine = myRanks.find(e => e.problem_key === k);
+            const mine = (myId != null ? list.find(e => e.user_id === myId) : null) || myRanks.find(e => e.problem_key === k);
             if (mine) mb.set(k, mine);
         });
         runTop1Map.value = t1;
@@ -857,12 +850,16 @@ async function deleteInstance(inst) {
 
 /** 进化记录行：与我最优的差距文本（ascend-aware） */
 function runGapText(r) {
-    const mine = runMyBestMap.value.get(r.problem_key);
+    if (r.best_objective == null || !isFinite(Number(r.best_objective))) return "";
     const best = Number(r.best_objective);
-    if (!mine || !isFinite(best)) return "";
-    const myBest = Number(mine.best_objective);
+    const mine = runMyBestMap.value.get(r.problem_key);
+    if (!mine) return "";
+    const rawMyBest = mine.ranking_score ?? mine.best_objective;
+    if (rawMyBest == null || !isFinite(Number(rawMyBest))) return "";
+    const myBest = Number(rawMyBest);
     const asc = isAscend(r.problem_key);
     const worse = asc ? (best - myBest) / Math.abs(myBest || 1) * 100 : (myBest - best) / Math.abs(myBest || 1) * 100;
+    if (!isFinite(worse)) return "";
     if (worse <= 0.005) return "🏆 即个人最优";
     return "距个人最优 +" + worse.toFixed(1) + "%";
 }

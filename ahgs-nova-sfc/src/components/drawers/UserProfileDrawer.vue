@@ -94,10 +94,10 @@ onMounted(async () => {
                             <tr v-for="s in list" :key="s.id" :class="{ 'clickable-row': canOpenDetail }"
                                 @click="canOpenDetail && openSubmissionDrawer(s.id)">
                                 <td class="mono">{{ s.id }}</td>
-                                <td class="mono">{{ fmtObj(s.objective) }}</td>
-                                <td><SrcBadge :src="s.model_source" /> <span class="mono hint">{{ s.llm_model || ""
-                                    }}</span></td>
-                                <td class="mono">{{ fmtTokens(s.total_tokens) }}</td>
+                                <td class="num mono">{{ fmtObj(s.objective) }}</td>
+                                <td><SrcBadge :src="s.model_source" /> <span class="mono hint drawer-model"
+                                    :title="s.llm_model || ''">{{ s.llm_model || "" }}</span></td>
+                                <td class="num mono">{{ fmtTokens(s.total_tokens) }}</td>
                                 <td class="mono hint">{{ fmtTime(s.created_at) }}</td>
                             </tr>
                         </tbody>
