@@ -4,6 +4,7 @@ import { copyText } from "../lib/format";
 
 const props = defineProps({
     text: { type: String, default: "" },
+    inline: { type: Boolean, default: false },
 });
 
 const copied = ref(false);
@@ -21,5 +22,5 @@ onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
 <template>
-    <button class="btn small copy-btn" :class="{ copied }" @click="onClick">{{ copied ? "已复制 ✓" : "复制" }}</button>
+    <button class="btn small copy-btn" :class="{ copied, inline }" @click="onClick">{{ copied ? "已复制 ✓" : "复制" }}</button>
 </template>

@@ -140,8 +140,8 @@ async function submit() {
                     </div>
                 </div>
                 <label class="check-row"><input type="checkbox" v-model="remember" />记住账号和密码</label>
-                <label class="check-row"><input type="checkbox" v-model="agree" />我已阅读并同意平台《用户须知》<span
-                        v-if="terms" class="hint" style="margin-left: 6px">{{ terms }}</span></label>
+                <label class="check-row"><input type="checkbox" v-model="agree" /><span>我已阅读并同意平台《用户须知》<span
+                        v-if="terms" class="hint" style="margin-left: 6px">{{ terms }}</span></span></label>
                 <div class="error-banner" v-if="err">{{ err }}</div>
                 <button class="btn primary" style="width: 100%" type="submit" :disabled="busy">
                     {{ mode === 'register' ? '注册并登录' : '登录' }}</button>

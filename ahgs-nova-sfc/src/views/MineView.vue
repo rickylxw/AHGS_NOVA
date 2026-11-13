@@ -1316,8 +1316,8 @@ async function savePassword() {
                 <a v-else v-for="r in rankRows" :key="r.key" class="rank-row" :class="{ dim: !r.e }" :title="r.full"
                     :href="'#/leaderboard?problem=' + r.key" @click="closeRankCard">
                     <span class="rank-cell"><span v-if="r.e && r.e.rank" class="rank-pill"
-                            :class="rankCls(r.e.rank)">第{{ r.e.rank }}名</span><span v-else
-                            class="rank-pill rpn">未参加</span></span>
+                            :class="rankCls(r.e.rank)">第 {{ r.e.rank }} 名</span><span v-else
+                            class="rank-pill rp-none">未参加</span></span>
                     <span class="rank-name"><span class="rank-problem">{{ r.name }}</span><span v-if="r.e"
                             class="rank-sub"><FwBadge :ft="r.e.framework_type" /><span class="mono">{{ r.e.llm_model
                                 || "—" }}</span></span><span v-else class="rank-sub hint">尚无提交记录</span></span>
