@@ -1,9 +1,10 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { api, fetchRecentSubmissions } from "../lib/api";
-import { store, openSubmissionDrawer, openUserDrawer } from "../lib/store";
+import { store, toast, openSubmissionDrawer, openUserDrawer } from "../lib/store";
 import { FW_LABEL, PALETTE } from "../lib/constants";
 import { fmtObj, fmtTokens, fmtTime, fullName, parseServerTime } from "../lib/format";
+import { exportChartPng } from "../charts/exportChart";
 import BarChart from "../charts/BarChart.vue";
 import DonutChart from "../charts/DonutChart.vue";
 import UserCell from "../components/UserCell.vue";
@@ -119,6 +120,20 @@ const fwSegments = computed(() =>
         color: PALETTE[i],
     }))
 );
+
+async function snapChart(ev, title, subtitle, slug) {
+    const card = ev.currentTarget?.closest(".card");
+    try {
+        await exportChartPng(card, {
+            title,
+            subtitle,
+            filename: `NOVA_${slug}_${new Date().toISOString().slice(0, 10)}.png`,
+        });
+        toast("图表已导出", "ok");
+    } catch (e) {
+        toast(e.message || "导出失败", "err");
+    }
+}
 </script>
 
 <template>
@@ -146,20 +161,23 @@ const fwSegments = computed(() =>
             </div>
         </div>
         <div class="card">
-            <h2>提交活跃度 <span class="tail">最近 24 小时 · 每小时提交数</span></h2>
+            <h2>提交活跃度 <span class="tail">最近 24 小时 · 每小时提交数 <button class="btn-snap" title="导出图表为高清 PNG"
+                        @click="snapChart($event, '提交活跃度', '最近 24 小时 · 每小时提交数', 'activity')">📷 导出</button></span></h2>
             <div class="chart-box">
                 <BarChart :items="activityItems" />
             </div>
         </div>
         <div class="grid cols-2">
             <div class="card">
-                <h2>模型来源分布 <span class="tail">近期提交</span></h2>
+                <h2>模型来源分布 <span class="tail">近期提交 <button class="btn-snap" title="导出图表为高清 PNG"
+                            @click="snapChart($event, '模型来源分布', '近期提交', 'model_source')">📷 导出</button></span></h2>
                 <div class="chart-box">
                     <DonutChart :segments="srcSegments" />
                 </div>
             </div>
             <div class="card">
-                <h2>框架分布 <span class="tail">近期提交</span></h2>
+                <h2>框架分布 <span class="tail">近期提交 <button class="btn-snap" title="导出图表为高清 PNG"
+                            @click="snapChart($event, '框架分布', '近期提交', 'framework_dist')">📷 导出</button></span></h2>
                 <div class="chart-box">
                     <DonutChart :segments="fwSegments" />
                 </div>

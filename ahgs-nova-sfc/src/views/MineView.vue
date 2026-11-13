@@ -244,66 +244,72 @@ async function exportScoreCard() {
                 if (recordsLoading.value) recordsLoading.value = false; // 超时说明没有真实加载在跑，重置陈旧状态
             });
         }
-        const cards = [...trackCards.value].sort((a, b) => {
-            if (a.participated !== b.participated) return a.participated ? -1 : 1;
-            return (a.rank ?? 999) - (b.rank ?? 999);
-        });
+        const cards = [...trackCards.value]
+            .map(c => ({ ...c, shortName: (c.fullName || c.name || "").split("(")[0].trim() || c.name }))
+            .sort((a, b) => {
+                if (a.participated !== b.participated) return a.participated ? -1 : 1;
+                return (a.rank ?? 999) - (b.rank ?? 999);
+            });
         if (!cards.length) throw new Error("暂无可导出的成绩数据，请稍后重试");
         const now = new Date();
 
         // 主题配色：直接读取页面 CSS 变量，导出图与当前明暗主题一致
         const cs = getComputedStyle(document.documentElement);
         const v = n => cs.getPropertyValue(n).trim();
+        const dark = (document.documentElement.getAttribute("data-theme") || store.theme || "dark") !== "light";
         const P = {
             text: v("--text") || "#e8eeff",
-            dim: v("--text-dim") || "#93a1c4",
-            faint: v("--text-faint") || "#5e6c92",
+            dim: v("--text-dim") || "#9aa8cc",
+            faint: v("--text-faint") || "#67769c",
             accent: v("--accent") || "#22d3ee",
+            accent2: v("--accent-2") || "#a78bfa",
             good: v("--good") || "#34d399",
             bad: v("--bad") || "#fb7185",
             gold: v("--gold") || "#fbbf24",
-            silver: v("--silver") || "#c7d5f0",
+            silver: v("--silver") || (dark ? "#c7d5f0" : "#475569"),
             bronze: v("--bronze") || "#e8a06c",
-            border: v("--border-strong") || "rgba(148,178,255,.30)",
+            border: v("--border-strong") || "rgba(148,178,255,.28)",
+            rowLine: v("--border") || "rgba(148,178,255,.12)",
             card: v("--card") || "#0e1730",
+            card2: v("--card-2") || "#121d3a",
             bgTop: v("--bg") || "#070b17",
-            bgBottom: v("--bg-soft") || v("--bg") || "#101a36",
+            bgBottom: v("--bg-soft") || v("--bg") || "#0b1224",
         };
-        const dark = (document.documentElement.getAttribute("data-theme") || store.theme || "dark") !== "light";
-        const glowColor = dark ? "rgba(34,211,238,.16)" : "rgba(8,145,178,.10)";
         // 名次徽章底色（与名次卡 rank-pill 同款）
         const pillBg = {
-            1: "rgba(251,191,36,.16)", 2: "rgba(199,213,240,.14)", 3: "rgba(232,160,108,.14)",
-            def: dark ? "rgba(34,211,238,.09)" : "rgba(8,145,178,.08)",
+            1: "rgba(251,191,36,.15)",
+            2: "rgba(148,163,184,.15)",
+            3: "rgba(232,160,108,.15)",
+            def: dark ? "rgba(34,211,238,.11)" : "rgba(8,145,178,.09)",
         };
-        // 框架徽章配色（与 FwBadge 同款；浅色主题下换深色文字保证对比度）
-        const fwTheme = dark
-            ? { custom: ["#6ee7b7", "rgba(52,211,153,.14)"], ahg: ["#c4b5fd", "rgba(167,139,250,.14)"] }
-            : { custom: ["#059669", "rgba(5,150,105,.12)"], ahg: ["#7c3aed", "rgba(124,58,237,.10)"] };
+        // 框架徽章配色（跟随主题对比度令牌）
+        const fwTheme = {
+            custom: [v("--fw-custom-fg") || "#6ee7b7", v("--fw-custom-bg") || "rgba(52,211,153,.14)"],
+            ahg: [v("--fw-ahg-fg") || "#c4b5fd", v("--fw-ahg-bg") || "rgba(167,139,250,.14)"],
+        };
 
         const sans = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
         const mono = '"JetBrains Mono",Consolas,monospace';
-        // 弹窗同款字号
         const F = {
             title: `700 19px ${sans}`, user: `600 13.5px ${sans}`,
             meta: `500 12.5px ${sans}`, clock: `500 12.5px ${mono}`,
             head: `600 11.5px ${sans}`,
-            name: `600 16px ${sans}`, sub: `500 12.5px ${sans}`, model: `400 12.5px ${mono}`,
-            pill: `700 13px ${sans}`, gap: `500 13.5px ${sans}`, num: `500 13.5px ${mono}`,
-            last: `400 13.5px ${mono}`, score: `600 15px ${mono}`, badge: `600 10.5px ${sans}`,
+            name: `600 15.5px ${sans}`, sub: `500 12px ${sans}`, model: `400 12.5px ${mono}`,
+            pill: `700 12.5px ${sans}`, gap: `500 13px ${sans}`, num: `500 13.5px ${mono}`,
+            last: `400 13px ${mono}`, score: `600 15px ${mono}`, badge: `600 10.5px ${sans}`,
             foot: `400 12px ${sans}`,
         };
 
         // 行数据与列宽都按内容测量（与名次卡弹窗一致的自适应宽度）
         const rows = cards.map(c => {
-            const legacy = c.ranking_legacy === true;
+            const legacy = c.legacy === true;
             const scoreTxt = c.failed || c.best == null ? "—" : fmtObj(c.best);
             return {
                 c,
                 dim: !c.participated,
                 legacy,
                 rankText: c.failed ? "🚫 未过" : (c.participated && c.rank != null ? `第 ${c.rank} 名` : "未参加"),
-                name: c.name,
+                name: c.shortName,
                 fw: c.fw ? (FW_LABEL[c.fw] || "AHG") : "",
                 model: c.model || "",
                 gap: c.top1Me ? "已是榜首" : (c.top1GapText || "").replace(/[（）]/g, ""),
@@ -316,25 +322,26 @@ async function exportScoreCard() {
 
         const mc = document.createElement("canvas").getContext("2d");
         const mw = (text, font) => { mc.font = font; return mc.measureText(text).width; };
-        const CONT_GAP = 14;
+        const CONT_GAP = 16;
         const pillW = Math.max(...rows.map(r => mw(r.rankText, F.pill)), mw("第 99 名", F.pill)) + 26;
-        const nameNat = Math.max(220, ...rows.map(r =>
+        const rankColW = Math.max(88, pillW + 12);
+        const nameNat = Math.max(240, ...rows.map(r =>
             mw(r.name, F.name) + (r.fw ? 12 + mw(r.fw, F.sub) + 18 : 0) + (r.model ? 10 + mw(r.model, F.model) : 0)));
-        const gapW = Math.max(...rows.map(r => mw(r.gap || "—", F.gap)), 70) + 8;
+        const gapW = Math.max(...rows.map(r => mw(r.gap || "—", F.gap)), 72) + 8;
         const tokW = Math.max(...rows.map(r => mw(r.tok, F.num)), 56) + 8;
-        const cntW = Math.max(...rows.map(r => mw(r.cnt, F.num)), 30) + 8;
-        const lastW = Math.max(...rows.map(r => mw(r.last, F.last)), 90) + 14;
+        const cntW = Math.max(...rows.map(r => mw(r.cnt, F.num)), 32) + 8;
+        const lastW = Math.max(...rows.map(r => mw(r.last, F.last)), 92) + 14;
         const scoreW = Math.max(...rows.map(r =>
-            mw(r.score, F.score) + (r.legacy ? 6 + mw("旧评估", F.badge) + 14 : 0)), 60) + 8;
-        const CARD_PAD_X = 20;
-        const contentW = 88 + nameNat + gapW + tokW + cntW + lastW + scoreW + CONT_GAP * 6;
-        const cardW = Math.round(Math.min(1720, Math.max(760, contentW + CARD_PAD_X * 2)));
-        const nameW = cardW - CARD_PAD_X * 2 - 88 - (gapW + tokW + cntW + lastW + scoreW) - CONT_GAP * 6;
-        const ROW_H = 32;
+            mw(r.score, F.score) + (r.legacy ? 6 + mw("旧评估", F.badge) + 14 : 0)), 64) + 8;
+        const CARD_PAD_X = 24;
+        const contentW = rankColW + nameNat + gapW + tokW + cntW + lastW + scoreW + CONT_GAP * 6;
+        const cardW = Math.round(Math.min(1720, Math.max(780, contentW + CARD_PAD_X * 2)));
+        const nameW = cardW - CARD_PAD_X * 2 - rankColW - (gapW + tokW + cntW + lastW + scoreW) - CONT_GAP * 6;
+        const ROW_H = 36;
         const cardH = Math.round(
-            16 /*上内边距*/ + 26 /*标题*/ + 8 + 18 /*摘要*/ + 10 + 27 /*列头*/ +
-            rows.length * ROW_H + 8 + 1 + 22 /*页脚*/ + 12 /*下内边距*/);
-        const M = 28; // 卡片四周留一点遮罩底色，呈现弹窗悬浮观感
+            20 /*上内边距*/ + 28 /*标题*/ + 8 + 18 /*摘要*/ + 14 + 28 /*列头*/ +
+            rows.length * ROW_H + 10 + 1 + 24 /*页脚*/ + 14 /*下内边距*/);
+        const M = 32; // 卡片四周留一点氛围画布底色
         const W = cardW + M * 2;
         const H = cardH + M * 2;
         const dpr = 2; // 固定 2 倍超采样，导出图清晰
@@ -344,46 +351,110 @@ async function exportScoreCard() {
         const ctx = cv.getContext("2d");
         ctx.scale(dpr, dpr);
 
-        // 背景：弹窗遮罩（页面底色 + 轻微压暗），卡片居中悬浮
-        ctx.fillStyle = P.bgTop;
+        // 背景：主题底色 + 柔和径向氛围光晕
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+        bgGrad.addColorStop(0, P.bgTop);
+        bgGrad.addColorStop(1, P.bgBottom);
+        ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = dark ? "rgba(3,7,18,.35)" : "rgba(31,51,110,.08)";
+        const g1 = ctx.createRadialGradient(W * 0.14, H * 0.08, 0, W * 0.14, H * 0.08, W * 0.55);
+        g1.addColorStop(0, dark ? "rgba(34,211,238,.13)" : "rgba(8,145,178,.09)");
+        g1.addColorStop(1, "transparent");
+        ctx.fillStyle = g1;
         ctx.fillRect(0, 0, W, H);
+        const g2 = ctx.createRadialGradient(W * 0.88, H * 0.9, 0, W * 0.88, H * 0.9, W * 0.5);
+        g2.addColorStop(0, dark ? "rgba(167,139,250,.11)" : "rgba(124,58,237,.07)");
+        g2.addColorStop(1, "transparent");
+        ctx.fillStyle = g2;
+        ctx.fillRect(0, 0, W, H);
+
+        // 主卡片 + 顶部渐变流光饰条
         const cardX = M, cardY = M;
         ctx.save();
-        ctx.shadowColor = dark ? "rgba(0,0,0,.5)" : "rgba(38,56,118,.20)";
-        ctx.shadowBlur = 40;
-        ctx.shadowOffsetY = 12;
+        ctx.shadowColor = dark ? "rgba(0,0,0,.55)" : "rgba(31,51,110,.16)";
+        ctx.shadowBlur = 42;
+        ctx.shadowOffsetY = 14;
         rr(ctx, cardX, cardY, cardW, cardH, 16);
         ctx.fillStyle = P.card;
         ctx.fill();
         ctx.restore();
+
+        ctx.save();
+        rr(ctx, cardX, cardY, cardW, cardH, 16);
+        ctx.clip();
+        const topBar = ctx.createLinearGradient(cardX, 0, cardX + cardW, 0);
+        topBar.addColorStop(0, "#22d3ee");
+        topBar.addColorStop(0.6, "#a78bfa");
+        topBar.addColorStop(1, "#f472b6");
+        ctx.fillStyle = topBar;
+        ctx.fillRect(cardX, cardY, cardW, 3.5);
+        ctx.restore();
+
         rr(ctx, cardX, cardY, cardW, cardH, 16);
         ctx.strokeStyle = P.border;
         ctx.lineWidth = 1;
         ctx.stroke();
-        ctx.textBaseline = "middle"; // 卡片内所有文字按行高中线定位（与 CSS 垂直居中一致）
+        ctx.textBaseline = "middle";
 
         // 列位置：名次/赛道左对齐，其余按内容宽从右往左排（右对齐）
         const cx0 = cardX + CARD_PAD_X;
-        const nameX = cx0 + 88;
+        const nameX = cx0 + rankColW;
         const scoreR = cardX + cardW - CARD_PAD_X, lastR = scoreR - scoreW - CONT_GAP;
         const cntR = lastR - lastW - CONT_GAP, tokR = cntR - cntW - CONT_GAP;
         const gapR = tokR - tokW - CONT_GAP;
 
-        // 头部：🏆 各赛道名次 + 昵称（与名次卡弹窗头部同款）
-        const headCY = cardY + 16 + 13;
+        // 头部：🏆 各赛道名次 + 右侧用户头像徽章（或首字母圆形头像）与昵称
+        const headCY = cardY + 20 + 14;
         ctx.font = F.title;
         ctx.fillStyle = P.text;
         ctx.fillText("🏆", cx0, headCY);
         const trophyW = mw("🏆", F.title);
         ctx.fillText("各赛道名次", cx0 + trophyW + 8, headCY);
-        ctx.font = F.user;
-        ctx.fillStyle = P.dim;
-        ctx.fillText(fullName(store.user), cx0 + trophyW + 8 + mw("各赛道名次", F.title) + 12, headCY);
 
-        // 摘要行 + 实时时钟（秒级）
-        const metaCY = headCY + 13 + 8 + 9;
+        const userLabel = fullName(store.user);
+        const avR = 13;
+        const userLabelW = mw(userLabel, F.user);
+        const userRight = cardX + cardW - CARD_PAD_X;
+        const avCX = userRight - userLabelW - 8 - avR;
+        // 绘制圆形头像底圈与首字母
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(avCX, headCY, avR, 0, Math.PI * 2);
+        ctx.fillStyle = P.card2;
+        ctx.fill();
+        ctx.strokeStyle = P.border;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.font = `700 12px ${sans}`;
+        ctx.fillStyle = P.accent;
+        const initCh = (userLabel[0] || "?").toUpperCase();
+        ctx.fillText(initCh, avCX - mw(initCh, ctx.font) / 2, headCY + 0.5);
+        ctx.restore();
+        // 尝试加载用户真实头像（跨域失败时静默保留首字母圆标）
+        if (store.user?.avatar) {
+            try {
+                const img = await new Promise((resolve, reject) => {
+                    const im = new Image();
+                    im.crossOrigin = "anonymous";
+                    const t = setTimeout(() => reject(new Error("timeout")), 1500);
+                    im.onload = () => { clearTimeout(t); resolve(im); };
+                    im.onerror = () => { clearTimeout(t); reject(new Error("err")); };
+                    im.src = store.user.avatar;
+                });
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(avCX, headCY, avR, 0, Math.PI * 2);
+                ctx.clip();
+                ctx.drawImage(img, avCX - avR, headCY - avR, avR * 2, avR * 2);
+                ctx.restore();
+            } catch { /* fallback initial */ }
+        }
+        ctx.font = F.user;
+        ctx.fillStyle = P.text;
+        ctx.fillText(userLabel, userRight - userLabelW, headCY);
+
+        // 摘要行 + 实时快照时间
+        const metaCY = headCY + 14 + 8 + 9;
         const top3 = cards.filter(c => c.rank != null && c.rank <= 3).length;
         const totalSubs = cards.reduce((a, c) => a + c.count, 0);
         ctx.font = F.meta;
@@ -392,19 +463,18 @@ async function exportScoreCard() {
         ctx.fillText(metaText, cx0, metaCY);
         const clockText = `${now.toLocaleDateString("zh-CN")} ${now.toLocaleTimeString("zh-CN", { hour12: false })}`;
         const metaW = mw(metaText, F.meta);
-        const clockW = mw(clockText, F.clock);
         ctx.strokeStyle = P.border;
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(cx0 + metaW + 10, metaCY - 8);
-        ctx.lineTo(cx0 + metaW + 10, metaCY + 8);
+        ctx.moveTo(cx0 + metaW + 10, metaCY - 7);
+        ctx.lineTo(cx0 + metaW + 10, metaCY + 7);
         ctx.stroke();
         ctx.font = F.clock;
         ctx.fillStyle = P.dim;
         ctx.fillText(clockText, cx0 + metaW + 20, metaCY);
 
         // 列头（带小图标，底部描边）
-        const colHeadCY = metaCY + 9 + 10 + 13;
+        const colHeadCY = metaCY + 9 + 14 + 14;
         ctx.font = F.head;
         ctx.fillStyle = P.faint;
         drawIcon(ctx, "rank", cx0, colHeadCY - 6.5, 13, P.faint);
@@ -424,41 +494,68 @@ async function exportScoreCard() {
         ctx.strokeStyle = P.border;
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(cx0, colHeadCY + 13);
-        ctx.lineTo(cardX + cardW - CARD_PAD_X, colHeadCY + 13);
+        ctx.moveTo(cx0, colHeadCY + 14);
+        ctx.lineTo(cardX + cardW - CARD_PAD_X, colHeadCY + 14);
         ctx.stroke();
 
         // 各赛道行（已参与按名次在前，未参与置底置灰）
-        const rowsTop = colHeadCY + 13;
+        const rowsTop = colHeadCY + 14;
         let y = rowsTop;
-        for (const r of rows) {
+        for (let idx = 0; idx < rows.length; idx++) {
+            const r = rows[idx];
             const c = r.c, dim = r.dim;
             const rowCY = y + ROW_H / 2;
 
-            // 名次（圆角徽章，与名次卡 rank-pill 同款；未过为红色文字，未参加为灰徽章）
+            // 前三高亮行底色 / 已参与行微弱分隔
+            if (!dim && c.rank != null && c.rank <= 3) {
+                const topGrad = ctx.createLinearGradient(cx0 - 6, 0, cardX + cardW - CARD_PAD_X + 6, 0);
+                topGrad.addColorStop(0, "rgba(251,191,36,.09)");
+                topGrad.addColorStop(0.65, "transparent");
+                rr(ctx, cx0 - 6, y + 2, cardW - CARD_PAD_X * 2 + 12, ROW_H - 4, 8);
+                ctx.fillStyle = topGrad;
+                ctx.fill();
+            } else if (!dim) {
+                rr(ctx, cx0 - 6, y + 2, cardW - CARD_PAD_X * 2 + 12, ROW_H - 4, 8);
+                ctx.fillStyle = dark ? "rgba(148,178,255,.03)" : "rgba(31,51,110,.025)";
+                ctx.fill();
+            }
+
+            if (idx > 0) {
+                ctx.strokeStyle = P.rowLine;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(cx0, y);
+                ctx.lineTo(cardX + cardW - CARD_PAD_X, y);
+                ctx.stroke();
+            }
+
+            // 名次（圆角徽章，与名次卡 rank-pill 同款；未过为红字，未参加为统一宽度灰徽章）
             ctx.font = F.pill;
             if (c.failed) {
                 ctx.fillStyle = P.bad;
                 ctx.fillText(r.rankText, cx0, rowCY);
             } else if (dim) {
-                rr(ctx, cx0, rowCY - 12, 64, 24, 12);
-                ctx.fillStyle = dark ? "rgba(34,211,238,.07)" : "rgba(8,145,178,.07)";
+                rr(ctx, cx0, rowCY - 12, pillW, 24, 12);
+                ctx.fillStyle = dark ? "rgba(148,163,184,.08)" : "rgba(100,116,139,.08)";
                 ctx.fill();
+                ctx.strokeStyle = dark ? "rgba(148,163,184,.16)" : "rgba(100,116,139,.16)";
+                ctx.lineWidth = 1;
+                ctx.stroke();
                 ctx.fillStyle = P.faint;
-                ctx.fillText(r.rankText, cx0 + (64 - mw(r.rankText, F.pill)) / 2, rowCY);
+                ctx.fillText(r.rankText, cx0 + (pillW - mw(r.rankText, F.pill)) / 2, rowCY);
             } else {
-                const rc = c.rank === 1 ? P.gold : c.rank === 2 ? P.silver : c.rank === 3 ? P.bronze : P.accent;
+                const rc = c.rank === 1 ? P.gold : c.rank === 2 ? P.silver : c.rank === 3 ? P.bronze : (v("--src-local-fg") || P.accent);
                 rr(ctx, cx0, rowCY - 12, pillW, 24, 12);
                 ctx.fillStyle = pillBg[c.rank] || pillBg.def;
                 ctx.fill();
-                ctx.strokeStyle = hexToRgba(rc.startsWith("#") ? rc : "#94b2ff", .4);
+                ctx.strokeStyle = hexToRgba(rc.startsWith("#") ? rc : "#94b2ff", .38);
                 ctx.lineWidth = 1;
                 ctx.stroke();
                 ctx.fillStyle = rc;
                 ctx.fillText(r.rankText, cx0 + (pillW - mw(r.rankText, F.pill)) / 2, rowCY);
             }
 
-            // 赛道名 + 框架徽章 + 模型（无框架信息的未参与行只画名字）
+            // 赛道名 + 框架徽章 + 模型
             ctx.font = F.name;
             ctx.fillStyle = dim ? P.faint : P.text;
             ctx.fillText(r.name, nameX, rowCY);
@@ -466,7 +563,7 @@ async function exportScoreCard() {
             if (r.fw) {
                 const [fwT, fwB] = fwTheme[c.fw === "custom" ? "custom" : "ahg"];
                 const fwW = mw(r.fw, F.sub) + 16;
-                rr(ctx, bx, rowCY - 9, fwW, 18, 9);
+                rr(ctx, bx, rowCY - 9.5, fwW, 19, 9.5);
                 ctx.fillStyle = fwB;
                 ctx.fill();
                 ctx.font = F.sub;
@@ -514,21 +611,19 @@ async function exportScoreCard() {
             y += ROW_H;
         }
 
-        // 页脚（与弹窗页脚提示同款 + 生成署名）
-        const footDivider = y + 8;
+        // 页脚（准确说明 + 品牌署名，不重复时间戳）
+        const footDivider = y + 10;
         ctx.strokeStyle = P.border;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(cx0, footDivider);
         ctx.lineTo(cardX + cardW - CARD_PAD_X, footDivider);
         ctx.stroke();
-        const footCY = footDivider + 15;
+        const footCY = footDivider + 16;
         ctx.font = F.foot;
         ctx.fillStyle = P.faint;
-        ctx.fillText("成绩为当前排名用分（ranking_score），越小越好 · 悬停数值可查看完整精度", cx0, footCY);
-        const ts = `${now.toLocaleDateString("zh-CN")} ${now.toLocaleTimeString("zh-CN", { hour12: false })}`;
-        const brand = "AHGS NOVA · Vue SFC 生成";
-        ctx.fillText(ts, cardX + cardW - CARD_PAD_X - mw(brand, F.foot) - 12 - mw(ts, F.foot), footCY);
+        ctx.fillText("成绩为当前排名用分（ranking_score）· 数值优劣按各赛道规则", cx0, footCY);
+        const brand = `AHGS NOVA · 成绩快照`;
         ctx.fillText(brand, cardX + cardW - CARD_PAD_X - mw(brand, F.foot), footCY);
 
         const blob = await new Promise(res => cv.toBlob(res, "image/png"));

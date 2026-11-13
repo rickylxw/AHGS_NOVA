@@ -6,6 +6,7 @@ import { store, toast, openHeurDrawer } from "../lib/store";
 import { fmtObj, fmtTokens, fmtTime, fullName, isAscend, fullNum } from "../lib/format";
 import LineChart from "../charts/LineChart.vue";
 import BarChart from "../charts/BarChart.vue";
+import { exportChartPng } from "../charts/exportChart";
 import KeywordInsight from "../components/KeywordInsight.vue";
 import CodeBlock from "../components/CodeBlock.vue";
 import Avatar from "../components/Avatar.vue";
@@ -751,6 +752,21 @@ function genHint(g, gi) {
     const tok = genStats.value[gi]?.tok;
     return g.sorted.length + " 个个体" + (tok != null ? " · " + fmtTokens(tok) + " tokens" : "");
 }
+
+async function snapChart(ev, title, subtitle, slug) {
+    const card = ev.currentTarget?.closest(".card");
+    try {
+        const tag = source.value ? `${source.value.type}_${source.value.id}` : "chart";
+        await exportChartPng(card, {
+            title,
+            subtitle,
+            filename: `NOVA_${tag}_${slug}_${new Date().toISOString().slice(0, 10)}.png`,
+        });
+        toast("图表已导出", "ok");
+    } catch (e) {
+        toast(e.message || "导出失败", "err");
+    }
+}
 </script>
 
 <template>
@@ -967,7 +983,9 @@ function genHint(g, gi) {
             </div>
 
             <div class="card">
-                <h2>历代最优 / 均值</h2>
+                <h2>历代最优 / 均值 <span class="tail">{{ problemLabel }} · Run #{{ source.id }} <button class="btn-snap"
+                            title="导出图表为高清 PNG"
+                            @click="snapChart($event, '历代最优 / 均值', `${problemLabel} · Run #${source.id}`, 'fitness')">📷 导出</button></span></h2>
                 <div class="legend">
                     <span><span class="dot" style="background: #22d3ee"></span>最优</span>
                     <span><span class="dot" style="background: #a78bfa"></span>均值</span>
@@ -978,7 +996,9 @@ function genHint(g, gi) {
             </div>
 
             <div v-if="hasVariance" class="card">
-                <h2>历代方差 <span class="tail">独立坐标 · 方差数量级大，与上图分开看</span></h2>
+                <h2>历代方差 <span class="tail">独立坐标 · 方差数量级大，与上图分开看 <button class="btn-snap"
+                            title="导出图表为高清 PNG"
+                            @click="snapChart($event, '历代方差', `${problemLabel} · Run #${source.id}`, 'variance')">📷 导出</button></span></h2>
                 <div class="legend">
                     <span><span class="dot" style="background: #fb7185"></span>方差</span>
                 </div>
@@ -988,7 +1008,9 @@ function genHint(g, gi) {
             </div>
 
             <div v-if="tokenHistory.length" class="card">
-                <h2>Token 消耗</h2>
+                <h2>Token 消耗 <span class="tail">Run #{{ source.id }} <button class="btn-snap"
+                            title="导出图表为高清 PNG"
+                            @click="snapChart($event, '每代 Token 消耗', `${problemLabel} · Run #${source.id}`, 'tokens')">📷 导出</button></span></h2>
                 <div class="grid cols-3">
                     <div class="stat">
                         <div class="k">累计输入</div>
@@ -1057,7 +1079,9 @@ function genHint(g, gi) {
                 </div>
                 <div class="grid cols-2">
                     <div class="card">
-                        <h2>每代适应度曲线</h2>
+                        <h2>每代适应度曲线 <span class="tail">{{ problemLabel }} · 提交 #{{ source.id }} <button class="btn-snap"
+                                    title="导出图表为高清 PNG"
+                                    @click="snapChart($event, '每代适应度曲线', `${problemLabel} · 提交 #${source.id}`, 'fitness')">📷 导出</button></span></h2>
                         <div class="legend"><span><span class="dot" style="background: #22d3ee"></span>每代最优</span><span><span
                                 class="dot" style="background: #a78bfa"></span>每代平均</span></div>
                         <div class="chart-box">
@@ -1104,7 +1128,9 @@ function genHint(g, gi) {
                     <CodeBlock v-if="bestInd.algorithm" :code="bestInd.algorithm" max-height="320px" />
                 </div>
                 <div v-if="tokBarItems.length" class="card">
-                    <h2>每代 token 消耗</h2>
+                    <h2>每代 token 消耗 <span class="tail">{{ problemLabel }} · 提交 #{{ source.id }} <button class="btn-snap"
+                                title="导出图表为高清 PNG"
+                                @click="snapChart($event, '每代 Token 消耗', `${problemLabel} · 提交 #${source.id}`, 'tokens')">📷 导出</button></span></h2>
                     <div class="chart-box">
                         <BarChart :items="tokBarItems" />
                     </div>

@@ -568,6 +568,24 @@ select.input {
     border-radius: 7px;
 }
 
+.btn-snap {
+    padding: 2px 8px;
+    margin-left: 6px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 12px;
+    font-weight: 600;
+    transition: all .15s;
+}
+
+.btn-snap:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--row-hover);
+}
+
 .btn.danger:hover {
     border-color: var(--bad);
     color: var(--bad);
