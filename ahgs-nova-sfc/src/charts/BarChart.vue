@@ -78,10 +78,11 @@ const labeledBars = computed(() => bars.value.map((b, i) => ({ ...b, i })).filte
             </linearGradient>
         </defs>
         <template v-for="t in gridLines" :key="'g' + t.v">
-            <line :x1="pad.l" :y1="t.y" :x2="width - pad.r" :y2="t.y" stroke="currentColor" stroke-opacity=".1" />
-            <text class="axis-text" :x="pad.l - 6" :y="t.y + 3.5" text-anchor="end">{{ t.label }}</text>
+            <line :x1="pad.l" :y1="t.y" :x2="width - pad.r" :y2="t.y" stroke="currentColor"
+                :stroke-opacity="t.v === 0 ? '.2' : '.09'" />
+            <text class="axis-text" :x="pad.l - 8" :y="t.y + 3.5" text-anchor="end">{{ t.label }}</text>
         </template>
-        <rect v-for="(b, i) in bars" :key="i" :x="b.x" :y="b.y" :width="b.w" :height="b.h" rx="2.5" :fill="b.fill"
+        <rect v-for="(b, i) in bars" :key="i" :x="b.x" :y="b.y" :width="b.w" :height="b.h" rx="3" :fill="b.fill"
             :opacity="b.opacity">
             <title>{{ b.tip }}</title>
         </rect>

@@ -74,17 +74,25 @@ const xTicks = computed(() => {
     return out;
 });
 
+const areaGradId = `lineg-${Math.random().toString(36).slice(2, 9)}`;
+
 const drawnSeries = computed(() => {
     if (!scale.value) return [];
     const { X, Y } = scale.value;
+    const baseY = props.height - pad.b;
     return props.series
-        .map(s => {
+        .map((s, idx) => {
             const pv = (s.points || []).filter(p => isFinite(p.x) && isFinite(p.y));
             if (!pv.length) return null;
             const d = pv.map((p, i) => (i ? "L" : "M") + X(p.x).toFixed(1) + " " + Y(p.y).toFixed(1)).join(" ");
+            const area =
+                idx === 0 && !s.dashed && pv.length > 1
+                    ? `${d} L${X(pv.at(-1).x).toFixed(1)} ${baseY} L${X(pv[0].x).toFixed(1)} ${baseY} Z`
+                    : "";
             return {
                 color: s.color,
                 d,
+                area,
                 dashed: !!s.dashed,
                 dots: pv.map(p => ({
                     cx: X(p.x).toFixed(1),
@@ -102,6 +110,12 @@ const drawnSeries = computed(() => {
         <div class="ico">{{ emptyIcon }}</div>{{ emptyText }}
     </div>
     <svg v-else :viewBox="`0 0 ${width} ${height}`" role="img" style="color: var(--text)">
+        <defs v-if="drawnSeries[0]?.area">
+            <linearGradient :id="areaGradId" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" :stop-color="drawnSeries[0].color" stop-opacity=".18" />
+                <stop offset="100%" :stop-color="drawnSeries[0].color" stop-opacity="0" />
+            </linearGradient>
+        </defs>
         <template v-for="t in yTicks" :key="'gy' + t.v">
             <line :x1="pad.l" :y1="t.y" :x2="width - pad.r" :y2="t.y" stroke="currentColor" stroke-opacity=".1"
                 stroke-width="1" />
@@ -111,13 +125,17 @@ const drawnSeries = computed(() => {
             text-anchor="middle">{{ t.label }}</text>
         <text v-if="yLabel" class="axis-text" :transform="`rotate(-90 14 ${height / 2})`" x="14" :y="height / 2"
             text-anchor="middle">{{ yLabel }}</text>
+        <path v-if="drawnSeries[0]?.area" :d="drawnSeries[0].area" :fill="`url(#${areaGradId})`" />
         <template v-for="(s, si) in drawnSeries" :key="'s' + si">
             <path :d="s.d" fill="none" :stroke="s.color" stroke-width="2.2"
                 :stroke-dasharray="s.dashed ? '5 4' : undefined" stroke-linejoin="round" stroke-linecap="round"
                 opacity=".95" />
-            <circle v-for="(dot, di) in s.dots" :key="di" :cx="dot.cx" :cy="dot.cy" r="3" :fill="s.color">
-                <title>{{ dot.tip }}</title>
-            </circle>
+            <g v-for="(dot, di) in s.dots" :key="di">
+                <circle :cx="dot.cx" :cy="dot.cy" r="3.2" :fill="s.color" />
+                <circle :cx="dot.cx" :cy="dot.cy" r="8" fill="transparent">
+                    <title>{{ dot.tip }}</title>
+                </circle>
+            </g>
         </template>
     </svg>
 </template>

@@ -190,10 +190,10 @@ onUnmounted(() => clearInterval(timer));
             <button class="chip" :class="{ on: !paused }" style="padding: 1px 10px"
                 :disabled="tab === 'archived'" :title="tab === 'archived' ? '归档流不轮询' : ''"
                 @click="paused = !paused">{{ paused ? "▶ 继续" : "⏸ 暂停" }}</button></span></h2>
-        <div class="toolbar">
+        <div class="toolbar live-toolbar">
             <div class="field">
                 <label>问题情景</label>
-                <select v-model="problem" style="width: 240px" @change="refilter">
+                <select v-model="problem" class="sel-problem" @change="refilter">
                     <option value="">全部问题</option>
                     <option v-for="p in store.problems" :key="p.key" :value="p.key">{{ p.name }}</option>
                 </select>
@@ -214,15 +214,15 @@ onUnmounted(() => clearInterval(timer));
             </div>
             <div class="field">
                 <label>排序</label>
-                <select v-model="sortBy" style="width: 185px" @change="resort">
+                <select v-model="sortBy" class="sel-sort" @change="resort">
                     <option value="time">按时间（最新）</option>
                     <option value="score">按得分（服务端）</option>
                     <option value="token">按 token 消耗（当前页）</option>
                 </select>
             </div>
-            <div class="field" style="flex: 1; min-width: 170px">
+            <div class="field field-search">
                 <label>按用户过滤</label>
-                <input v-model="q" style="width: 100%" :disabled="mineOnly"
+                <input v-model="q" :disabled="mineOnly"
                     :placeholder="mineOnly ? '「只看我的」已开启' : '昵称'" />
             </div>
         </div>

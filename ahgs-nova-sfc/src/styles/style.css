@@ -422,6 +422,29 @@ textarea {
     margin-top: 2px;
 }
 
+.stat .s.stat-ellipsis {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 进化表单分段卡片 */
+.evo-section {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+}
+
+.evo-sec-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-dim);
+    letter-spacing: .05em;
+    margin-bottom: 10px;
+}
+
 /* 工具条 */
 .toolbar {
     display: flex;
@@ -691,6 +714,74 @@ th.num {
 .page-jump::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
+}
+
+/* 实时流 / 排行榜工具栏：宽屏单行 flex（定宽下拉，用户搜索占余宽）；
+   收窄到会挤出孤行时转三列网格（排序与搜索同排跨 2 列），保持换行均衡；
+   极窄（手机）单列。 */
+.toolbar.live-toolbar > .field {
+    margin-bottom: 0;
+}
+
+.toolbar.live-toolbar .sel-problem {
+    width: 240px;
+}
+
+.toolbar.live-toolbar .sel-sort {
+    width: 185px;
+}
+
+.toolbar.live-toolbar .field-search {
+    flex: 1 1 220px;
+    min-width: 170px;
+}
+
+.toolbar.live-toolbar .field-search input {
+    width: 100%;
+}
+
+@media (max-width: 1120px) and (min-width: 761px) {
+    #topbar {
+        gap: 10px;
+        padding: 10px 14px;
+    }
+
+    .brand-sub {
+        display: none;
+    }
+
+    #main-nav a {
+        padding: 6px 10px;
+        font-size: 14px;
+    }
+}
+
+@media (max-width: 1180px) {
+    .toolbar.live-toolbar {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px 16px;
+        align-items: start;
+    }
+
+    .toolbar.live-toolbar .field-search {
+        grid-column: span 2;
+        min-width: 0;
+    }
+
+    .toolbar.live-toolbar select {
+        width: 100%;
+    }
+}
+
+@media (max-width: 700px) {
+    .toolbar.live-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .toolbar.live-toolbar .field-search {
+        grid-column: auto;
+    }
 }
 
 @keyframes freshpulse {
@@ -1570,25 +1661,27 @@ th.num {
 /* 当代种群卡片 */
 .pop-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
     margin-top: 10px;
 }
 
 .pop-card {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 4px;
     text-align: left;
     background: var(--card-2);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 9px 11px;
-    transition: border-color .15s;
+    padding: 10px 12px;
+    min-width: 0;
+    transition: border-color .15s, transform .12s;
 }
 
 .pop-card:hover {
     border-color: var(--accent);
+    transform: translateY(-1px);
 }
 
 .pop-rank {
@@ -1606,7 +1699,12 @@ th.num {
     font-size: 12px;
     color: var(--text-dim);
     line-height: 1.45;
-    min-height: 2.6em;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
 }
 
 .pop-tags {

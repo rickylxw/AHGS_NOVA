@@ -337,42 +337,48 @@ onUnmounted(() => {
 
         <div v-if="agentOpen" class="card">
             <h2>🤖 Agent 自动建题 <span class="tail">描述问题 → 生成任务计划 → 执行 → 审批</span></h2>
-            <div class="grid cols-2">
-                <div class="field">
-                    <label>问题名称 *</label>
-                    <input v-model="ag.name" />
+            <div class="evo-section">
+                <div class="evo-sec-title">问题定义</div>
+                <div class="grid cols-2">
+                    <div class="field">
+                        <label>问题名称 *</label>
+                        <input v-model="ag.name" />
+                    </div>
+                    <div class="field">
+                        <label>数据目录 source_dir（可选）</label>
+                        <input class="mono" v-model="ag.src" />
+                    </div>
                 </div>
-                <div class="field">
-                    <label>数据目录 source_dir（可选）</label>
-                    <input class="mono" v-model="ag.src" />
-                </div>
-            </div>
-            <div class="field">
-                <label>问题描述 *</label>
-                <textarea class="input" v-model="ag.desc" rows="3"></textarea>
-            </div>
-            <div class="grid cols-3">
-                <div class="field">
-                    <label>LLM 预设</label>
-                    <select v-model="ag.preset" @change="agApplyPreset">
-                        <option v-for="p in presets" :key="p.id" :value="p.id">{{ p.name }}</option>
-                    </select>
-                </div>
-                <div class="field">
-                    <label>模型 ID</label>
-                    <input v-model="ag.model" />
-                </div>
-                <div class="field">
-                    <label>Base URL</label>
-                    <input v-model="ag.baseUrl" />
+                <div class="field" style="margin-bottom: 0">
+                    <label>问题描述 *</label>
+                    <textarea class="input" v-model="ag.desc" rows="3"></textarea>
                 </div>
             </div>
-            <div class="chip-row" style="margin-bottom: 8px">
-                <button class="chip" :class="{ on: ag.local }" @click="ag.local = !ag.local">使用实验室本地 LLM</button>
-            </div>
-            <div class="field" v-if="!ag.local">
-                <label>API key</label>
-                <input v-model="ag.apiKey" style="max-width: 300px" />
+            <div class="evo-section">
+                <div class="evo-sec-title">建题模型配置</div>
+                <div class="grid cols-3">
+                    <div class="field">
+                        <label>LLM 预设</label>
+                        <select v-model="ag.preset" @change="agApplyPreset">
+                            <option v-for="p in presets" :key="p.id" :value="p.id">{{ p.name }}</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>模型 ID</label>
+                        <input v-model="ag.model" />
+                    </div>
+                    <div class="field">
+                        <label>Base URL</label>
+                        <input v-model="ag.baseUrl" />
+                    </div>
+                </div>
+                <div class="chip-row" style="margin-bottom: 6px">
+                    <button class="chip" :class="{ on: ag.local }" @click="ag.local = !ag.local">使用实验室本地 LLM</button>
+                </div>
+                <div class="field" v-if="!ag.local" style="margin-bottom: 0">
+                    <label>API key</label>
+                    <input v-model="ag.apiKey" style="max-width: 340px" />
+                </div>
             </div>
             <div class="error-banner" v-if="agErr">{{ agErr }}</div>
             <button class="btn primary" :disabled="agPlanning" @click="plan">{{ agPlanning ? '⏳ 生成中…' : '① 生成任务计划' }}</button>

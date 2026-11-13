@@ -35,13 +35,14 @@ const arcs = computed(() => {
         <div class="ico">{{ emptyIcon }}</div>暂无数据
     </div>
     <div v-else class="donut-flex">
-        <svg viewBox="0 0 140 140" width="150" height="150">
+        <svg viewBox="0 0 140 140" width="150" height="150" style="color: var(--text)">
+            <circle r="52" cx="70" cy="70" fill="none" stroke="currentColor" stroke-opacity=".07" stroke-width="17" />
             <circle v-for="(a, i) in arcs" :key="i" r="52" cx="70" cy="70" fill="none" :stroke="a.color"
                 stroke-width="17" :stroke-dasharray="a.dasharray" :stroke-dashoffset="a.dashoffset"
                 transform="rotate(-90 70 70)">
                 <title>{{ a.label }}：{{ a.value }}（{{ a.pct }}%）</title>
             </circle>
-            <text x="70" y="67" text-anchor="middle" style="fill: var(--text); font-weight: 800; font-size: 19px">
+            <text x="70" y="67" text-anchor="middle" style="fill: var(--text); font-weight: 800; font-size: 20px">
                 {{ total }}</text>
             <text x="70" y="85" text-anchor="middle" class="axis-text">总计</text>
         </svg>

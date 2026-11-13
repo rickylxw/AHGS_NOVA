@@ -127,7 +127,7 @@ const fwSegments = computed(() =>
             <div class="stat">
                 <div class="k">参赛赛道</div>
                 <div class="v">{{ store.problems.length }}</div>
-                <div class="s">{{ trackNames }}</div>
+                <div class="s stat-ellipsis" :title="trackNames">{{ trackNames }}</div>
             </div>
             <div class="stat">
                 <div class="k">上榜选手</div>

@@ -234,20 +234,30 @@ onUnmounted(() => {
 <template>
     <div class="card">
         <h2>排行榜
-            <span v-if="rankMeta?.protocol_label" class="badge feature-badge" title="该赛道当前评分协议（官方 2026-11 起返回）">🏷 {{
+            <span v-if="rankMeta?.protocol_label" class="badge feature-badge" title="该赛道当前评分协议">🏷 {{
                 rankMeta.protocol_label }}</span>
-            <span v-if="rankMeta?.dataset_label" class="badge feature-badge" :title="'数据集口径：' + (rankMeta.dataset_version ?? '')">📦 {{
-                rankMeta.dataset_label }}</span>
-            <span v-if="rankMeta?.evaluation_label" class="badge src-local" :title="'评估口径：' + (rankMeta.evaluator_version ?? '')">🧮 {{
-                rankMeta.evaluation_label }}</span>
-            <span v-if="problemMeta?.dataset_version" class="badge feature-badge" title="该赛道当前数据集版本号">📦 {{ problemMeta.dataset_version }}</span>
-            <span v-if="problemMeta?.evaluator_version" class="badge src-local" title="该赛道当前评估器版本号">🧮 {{ problemMeta.evaluator_version }}</span>
-            <span class="tail">{{ meta }}</span>
+            <span v-if="rankMeta?.dataset_label || problemMeta?.dataset_version" class="badge feature-badge"
+                :title="'数据集版本：' + (rankMeta?.dataset_version || problemMeta?.dataset_version || '—')">📦 {{
+                rankMeta?.dataset_label || problemMeta?.dataset_version }}</span>
+            <span v-if="rankMeta?.evaluation_label || problemMeta?.evaluator_version" class="badge src-local"
+                :title="'评估器版本：' + (rankMeta?.evaluator_version || problemMeta?.evaluator_version || '—')">🧮 {{
+                rankMeta?.evaluation_label || problemMeta?.evaluator_version }}</span>
+            <span class="tail"><span class="lb-meta-text">{{ meta }}</span><span class="chip-row"
+                    style="display: inline-flex; margin-left: 10px">
+                    <button class="chip" :class="{ on: barView }" @click="barView = !barView">{{ barView ? "📋 表格" :
+                        "📊 条形图" }}</button>
+                    <button class="chip" :class="{ on: auto }" @click="toggleAuto">⟳ 自动刷新</button>
+                    <button class="chip" @click="exportCsv">⬇ 导出 CSV</button>
+                    <button v-if="cohort === 'legacy'" class="chip on" title="回到按当前评估标准计分的主榜"
+                        @click="toggleCohort">↩ 返回主榜</button>
+                    <button v-else-if="legacyAvailable" class="chip" title="按旧评估标准计分的排行"
+                        @click="toggleCohort">🗂 旧版榜</button>
+                </span></span>
         </h2>
-        <div class="toolbar">
-            <div class="field" style="min-width: 230px">
+        <div class="toolbar live-toolbar">
+            <div class="field">
                 <label>问题情景</label>
-                <select v-model="problemKey" @change="load">
+                <select v-model="problemKey" class="sel-problem" @change="load">
                     <option v-for="p in store.problems" :key="p.key" :value="p.key">{{ p.name }}</option>
                 </select>
             </div>
@@ -265,30 +275,17 @@ onUnmounted(() => {
                         @click="toggleSrc(c.key)">{{ c.label }}</button>
                 </div>
             </div>
-            <div class="field" style="min-width: 150px">
+            <div class="field">
                 <label>排序</label>
-                <select v-model="sortBy">
+                <select v-model="sortBy" class="sel-sort">
                     <option value="score">按最优适应度</option>
                     <option value="time">按最近提交</option>
                     <option value="token">按 token 消耗</option>
                 </select>
             </div>
-            <div class="field" style="min-width: 170px">
+            <div class="field field-search">
                 <label>搜索用户</label>
                 <input v-model="q" placeholder="昵称" />
-            </div>
-            <div class="field">
-                <label>&nbsp;</label>
-                <div class="chip-row">
-                    <button class="chip" :class="{ on: barView }" @click="barView = !barView">{{ barView ? "📋 表格" :
-                        "📊 条形图" }}</button>
-                    <button class="chip" :class="{ on: auto }" @click="toggleAuto">⟳ 自动刷新</button>
-                    <button class="chip" @click="exportCsv">⬇ 导出 CSV</button>
-                    <button v-if="cohort === 'legacy'" class="chip on" title="回到按当前评估标准计分的主榜"
-                        @click="toggleCohort">↩ 返回主榜</button>
-                    <button v-else-if="legacyAvailable" class="chip" title="按旧评估标准计分的排行"
-                        @click="toggleCohort">🗂 查看旧版排行榜</button>
-                </div>
             </div>
         </div>
         <div v-if="loading" class="loading-row"><span class="spinner"></span>加载中…</div>
@@ -296,7 +293,7 @@ onUnmounted(() => {
         <div v-else-if="!visible.length">
             <EmptyState icon="🏁" desc="暂无参赛记录" />
         </div>
-        <HbarList v-else-if="barView" :rows="barRows" @open="onBarOpen" />
+        <HbarList v-else-if="barView" :rows="barRows" :ascend="ascend" @open="onBarOpen" />
         <div v-else class="table-wrap">
             <table>
                 <thead>

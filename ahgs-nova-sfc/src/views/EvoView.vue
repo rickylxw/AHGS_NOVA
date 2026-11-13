@@ -477,94 +477,111 @@ function fwName(ft) {
         <div>
             <div class="card">
                 <h2>发起进化 <span class="tail">参数与原站一致</span></h2>
-                <div class="field">
-                    <label>加载实例配置</label>
-                    <select v-model="instSel" @change="loadInstance">
-                        <option value="">— 选择已保存的实例 —</option>
-                        <option v-for="i in instances" :key="i.id" :value="String(i.id)">{{ i.name }}（{{
-                            fwName(i.framework_type) }} · {{ i.problem_key ?? "" }}）</option>
-                    </select>
-                </div>
-                <div class="field">
-                    <label>问题情景</label>
-                    <select v-model="cfg.problem_key" @change="loadProblemDetail">
-                        <option v-for="p in store.problems" :key="p.key" :value="p.key">{{ p.name }}</option>
-                    </select>
-                </div>
-                <div class="field">
-                    <label>框架类型</label>
-                    <div class="chip-row">
-                        <button v-for="ft in ['calm', 'eoh_nseh', 'custom']" :key="ft" class="chip"
-                            :class="{ on: cfg.framework_type === ft }" @click="cfg.framework_type = ft">{{ fwName(ft)
-                            }}</button>
-                    </div>
-                </div>
-                <div class="grid cols-3">
-                    <div class="field" v-for="(meta, k) in numFields" :key="k">
-                        <label>{{ meta }}</label>
-                        <input type="number" min="0" v-model.number="cfg[k]" />
-                    </div>
-                </div>
-                <div class="field">
-                    <label>LLM 预设</label>
-                    <select v-model="presetSel" @change="onPresetChange">
-                        <option v-for="p in presets" :key="p.id" :value="p.id">{{ p.name }}（{{ p.provider }}）</option>
-                    </select>
-                </div>
-                <template v-if="!cfg.use_local_llm">
+                <div class="evo-section">
+                    <div class="evo-sec-title">基本配置</div>
                     <div class="grid cols-2">
                         <div class="field">
-                            <label>模型 ID</label>
-                            <input v-model="cfg.llm_model" placeholder="自定义模型名，如 custom-model" />
+                            <label>加载实例配置</label>
+                            <select v-model="instSel" @change="loadInstance">
+                                <option value="">— 选择已保存的实例 —</option>
+                                <option v-for="i in instances" :key="i.id" :value="String(i.id)">{{ i.name }}（{{
+                                    fwName(i.framework_type) }} · {{ i.problem_key ?? "" }}）</option>
+                            </select>
                         </div>
                         <div class="field">
-                            <label>API key</label>
-                            <input v-model="cfg.api_key" placeholder="你的 api key" />
+                            <label>问题情景</label>
+                            <select v-model="cfg.problem_key" @change="loadProblemDetail">
+                                <option v-for="p in store.problems" :key="p.key" :value="p.key">{{ p.name }}</option>
+                            </select>
                         </div>
                     </div>
-                    <div class="field">
-                        <label>Base URL（含端口）</label>
-                        <input v-model="cfg.llm_base_url" placeholder="https://api.deepseek.com/v1" />
-                    </div>
-                </template>
-                <div class="field">
-                    <label>&nbsp;</label>
-                    <div class="chip-row">
-                        <button class="chip" :class="{ on: cfg.use_local_llm }"
-                            @click="cfg.use_local_llm = !cfg.use_local_llm">使用实验室本地LLM（Qwen3-30B）</button>
-                    </div>
-                    <div class="hint">{{ cfg.use_local_llm ? "已选择实验室本地 LLM，无需配置 API Key / Base URL / 模型。" :
-                        "将改用你自己的 API：请填写 Base URL（含端口）、模型名与 API Key。" }}</div>
-                </div>
-                <div class="grid cols-2">
-                    <div class="field">
-                        <label>采样温度 temperature（可选，本地 LLM 生效）</label>
-                        <input type="number" step="0.1" min="0" max="2" v-model="cfg.temperature"
-                            placeholder="留空用默认 0.9" />
-                        <div class="hint">提高可缓解「生成趋同 · 重复丢弃」；留空用平台默认 0.9。</div>
-                    </div>
-                    <div class="field">
-                        <label>采样 top_p（可选，本地 LLM 生效）</label>
-                        <input type="number" step="0.05" min="0" max="1" v-model="cfg.top_p" placeholder="留空用默认 0.95" />
+                    <div class="field" style="margin-bottom: 0">
+                        <label>框架类型</label>
+                        <div class="chip-row">
+                            <button v-for="ft in ['calm', 'eoh_nseh', 'custom']" :key="ft" class="chip"
+                                :class="{ on: cfg.framework_type === ft }" @click="cfg.framework_type = ft">{{ fwName(ft)
+                                }}</button>
+                        </div>
                     </div>
                 </div>
 
-                <div v-if="cfg.framework_type === 'custom'">
-                    <div class="mine-head"><span class="mine-title">自定义进化框架</span><span class="hint">上传
-                            framework.py，平台加载后随进化启动；支持分阶段策略：可在 framework.py 中按代数或进度切换策略（STAGE_MODE /
-                            STAGES，官方示例默认关闭，无网页端阶段配置控件）</span></div>
+                <div class="evo-section">
+                    <div class="evo-sec-title">进化超参数</div>
+                    <div class="grid cols-3">
+                        <div class="field" v-for="(meta, k) in numFields" :key="k">
+                            <label>{{ meta }}</label>
+                            <input type="number" min="0" v-model.number="cfg[k]" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="evo-section">
+                    <div class="evo-sec-title">模型与采样</div>
+                    <div class="grid cols-2">
+                        <div class="field">
+                            <label>LLM 预设</label>
+                            <select v-model="presetSel" @change="onPresetChange">
+                                <option v-for="p in presets" :key="p.id" :value="p.id">{{ p.name }}（{{ p.provider }}）</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label>模型来源</label>
+                            <div class="chip-row">
+                                <button class="chip" :class="{ on: cfg.use_local_llm }"
+                                    @click="cfg.use_local_llm = !cfg.use_local_llm">使用实验室本地LLM（Qwen3-30B）</button>
+                            </div>
+                            <div class="hint">{{ cfg.use_local_llm ? "已选择实验室本地 LLM，无需配置 API Key / Base URL / 模型。" :
+                                "将改用你自己的 API：请填写 Base URL（含端口）、模型名与 API Key。" }}</div>
+                        </div>
+                    </div>
+                    <template v-if="!cfg.use_local_llm">
+                        <div class="grid cols-3">
+                            <div class="field">
+                                <label>模型 ID</label>
+                                <input v-model="cfg.llm_model" placeholder="自定义模型名，如 custom-model" />
+                            </div>
+                            <div class="field">
+                                <label>API key</label>
+                                <input v-model="cfg.api_key" placeholder="你的 api key" />
+                            </div>
+                            <div class="field">
+                                <label>Base URL（含端口）</label>
+                                <input v-model="cfg.llm_base_url" placeholder="https://api.deepseek.com/v1" />
+                            </div>
+                        </div>
+                    </template>
+                    <div class="grid cols-2">
+                        <div class="field" style="margin-bottom: 0">
+                            <label>采样温度 temperature（可选，本地 LLM 生效）</label>
+                            <input type="number" step="0.1" min="0" max="2" v-model="cfg.temperature"
+                                placeholder="留空用默认 0.9" />
+                            <div class="hint">提高可缓解「生成趋同 · 重复丢弃」；留空用平台默认 0.9。</div>
+                        </div>
+                        <div class="field" style="margin-bottom: 0">
+                            <label>采样 top_p（可选，本地 LLM 生效）</label>
+                            <input type="number" step="0.05" min="0" max="1" v-model="cfg.top_p" placeholder="留空用默认 0.95" />
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="cfg.framework_type === 'custom'" class="evo-section">
+                    <div class="evo-sec-title">自定义进化框架 <span class="hint" style="font-weight: 400; margin-left: 8px">支持 STAGE_MODE / STAGES 分阶段策略（无网页端阶段配置控件）</span></div>
                     <div class="field">
                         <label>框架文件名</label>
-                        <input v-model="cfg.framework_filename" />
+                        <input v-model="cfg.framework_filename" style="max-width: 340px" />
                     </div>
                     <div class="field">
                         <label>framework.py 源码</label>
-                        <div class="code-container"><CopyButton :text="cfg.framework_code || ''" />
+                        <div class="code-container">
+                            <div class="code-head">
+                                <span class="mono">{{ cfg.framework_filename || "framework.py" }}</span>
+                                <CopyButton :text="cfg.framework_code || ''" inline />
+                            </div>
                             <textarea v-model="cfg.framework_code" spellcheck="false"
-                                style="width: 100%; min-height: 220px; background: transparent; border: none; outline: none; color: #d7e3ff; font-family: Consolas, monospace; font-size: 12.5px; padding: 10px; resize: vertical"></textarea>
+                                style="width: 100%; min-height: 220px; background: transparent; border: none; outline: none; color: #d7e3ff; font-family: 'JetBrains Mono', Consolas, monospace; font-size: 12.5px; padding: 12px; resize: vertical"></textarea>
                         </div>
                     </div>
-                    <div class="chip-row" style="margin-bottom: 8px">
+                    <div class="chip-row" style="margin-bottom: 4px">
                         <button class="btn small" @click="fwfile.click()">📁 选择本地文件</button>
                         <input type="file" ref="fwfile" accept=".py" style="display: none" @change="readFwFile" />
                         <button class="btn small" :disabled="fwBusy" title="从平台拉取官方示例 framework.py 填入编辑器" @click="readFwTemplate">{{ fwBusy && fwAction === 'template' ? '⏳ 加载中…' : '📄 查看示例 framework.py 脚本' }}</button>
@@ -573,19 +590,18 @@ function fwName(ft) {
                         <button class="btn small" :disabled="fwBusy" @click="uploadFw">{{ fwBusy && fwAction === 'upload' ? '⏳ 上传中…' : '⬆ 上传并加载' }}</button>
                         <span class="hint">{{ fwState }}</span>
                     </div>
-                    <div v-if="validateOut">
+                    <div v-if="validateOut" style="margin-top: 8px">
                         <pre class="mono"
                             style="max-height: 160px; overflow: auto; background: var(--code-bg); color: #d7e3ff; padding: 10px; border-radius: 8px; font-size: 12px">{{
                                 validateOut }}</pre>
                     </div>
                 </div>
 
-                <div class="field">
-                    <label>&nbsp;</label>
+                <div class="field" style="margin-top: 4px">
                     <button class="chip" @click="advOpen = !advOpen">{{ advOpen ? "▾" : "▸" }} 高级参数（函数签名 / 训练数据 /
                         进化方向）</button>
                 </div>
-                <div v-if="advOpen">
+                <div v-if="advOpen" class="evo-section">
                     <div class="field">
                         <label>问题描述覆盖（problem_override）</label>
                         <textarea class="input" v-model="cfg.problem_override" rows="3"></textarea>

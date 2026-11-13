@@ -929,10 +929,12 @@ function genHint(g, gi) {
                 </div>
                 <div class="pop-grid">
                     <button v-for="(h, i) in popHeurs" :key="i" class="pop-card" @click="showHeur(h, i)">
-                        <span class="pop-rank">{{ i + 1 }}</span>
-                        <span class="pop-obj mono">{{ fmtObj(h.objective) }}</span>
-                        <span v-if="popBest != null && Number(h.objective) === popBest" class="badge src-local">本代最优</span>
-                        <span class="pop-concept">{{ (h.concept || "").slice(0, 48) || "（无描述）" }}</span>
+                        <div class="pop-card-head">
+                            <span class="pop-rank">#{{ i + 1 }}</span>
+                            <span class="pop-obj mono">{{ fmtObj(h.objective) }}</span>
+                            <span v-if="popBest != null && Number(h.objective) === popBest" class="badge src-local">本代最优</span>
+                        </div>
+                        <span class="pop-concept">{{ h.concept || "（无描述）" }}</span>
                         <span class="pop-tags"><span v-for="f in (h.features ?? []).slice(0, 3)" :key="f"
                                 class="badge feature-badge">{{ f }}</span></span>
                     </button>
@@ -1040,27 +1042,27 @@ function genHint(g, gi) {
                         <div class="s">{{ sub.llm_model || "" }}</div>
                     </div>
                 </div>
+                <div v-if="mineCompare" class="card vs-mine-card">
+                    <span class="vs-mine-ico">🎯</span>
+                    <span>与个人最优：</span>
+                    <span class="mono" style="font-weight: 800" :title="'完整值：' + fullNum(mineCompare.cur)">{{ fmtObj(mineCompare.cur) }}</span>
+                    <span class="hint">vs 我的最好</span>
+                    <span class="mono" :title="'完整值：' + fullNum(mineCompare.myBest)">{{ fmtObj(mineCompare.myBest) }}</span>
+                    <span v-if="mineCompare.failed" class="delta-down">🚫 该赛道暂无有效排名分（新评估未通过）</span>
+                    <span v-else-if="mineCompare.atBest" class="delta-up">🏆 已达个人最优（当前第 {{ mineCompare.rank }} 名）</span>
+                    <span v-else class="delta-down">距个人最优 +{{ mineCompare.deltaPct.toFixed(2) }}%（当前第 {{ mineCompare.rank }} 名）</span>
+                    <span v-if="mineCompare.legacy" class="badge feature-badge"
+                        title="该成绩沿用旧版评估，未通过新数据复核">旧成绩</span>
+                    <span v-if="mineCompare.trainObj != null" class="hint">新训练集成绩 {{ fmtObj(mineCompare.trainObj) }}</span>
+                </div>
                 <div class="grid cols-2">
                     <div class="card">
                         <h2>每代适应度曲线</h2>
                         <div class="legend"><span><span class="dot" style="background: #22d3ee"></span>每代最优</span><span><span
                                 class="dot" style="background: #a78bfa"></span>每代平均</span></div>
                         <div class="chart-box">
-                            <LineChart :series="mainSeries" y-label="适应度" />
+                            <LineChart :series="mainSeries" y-label="适应度" :x-format="genXFormat" />
                         </div>
-                    </div>
-                    <div v-if="mineCompare" class="card vs-mine-card">
-                        <span class="vs-mine-ico">🎯</span>
-                        <span>与个人最优：</span>
-                        <span class="mono" style="font-weight: 800" :title="'完整值：' + fullNum(mineCompare.cur)">{{ fmtObj(mineCompare.cur) }}</span>
-                        <span class="hint">vs 我的最好</span>
-                        <span class="mono" :title="'完整值：' + fullNum(mineCompare.myBest)">{{ fmtObj(mineCompare.myBest) }}</span>
-                        <span v-if="mineCompare.failed" class="delta-down">🚫 该赛道暂无有效排名分（新评估未通过）</span>
-                        <span v-else-if="mineCompare.atBest" class="delta-up">🏆 已达个人最优（当前第 {{ mineCompare.rank }} 名）</span>
-                        <span v-else class="delta-down">距个人最优 +{{ mineCompare.deltaPct.toFixed(2) }}%（当前第 {{ mineCompare.rank }} 名）</span>
-                        <span v-if="mineCompare.legacy" class="badge feature-badge"
-                            title="该成绩沿用旧版评估，未通过新数据复核">旧成绩</span>
-                        <span v-if="mineCompare.trainObj != null" class="hint">新训练集成绩 {{ fmtObj(mineCompare.trainObj) }}</span>
                     </div>
                     <div class="card">
                         <h2>提交信息</h2>

@@ -4,6 +4,7 @@ import { computed } from "vue";
 const props = defineProps({
     /** [{ rank, label, sub, value, fmt, submissionId, userId }] */
     rows: { type: Array, default: () => [] },
+    ascend: { type: Boolean, default: true },
 });
 
 const emit = defineEmits(["open"]);
@@ -13,11 +14,16 @@ const computedRows = computed(() => {
     const max = vals.length ? Math.max(...vals) : 0;
     const min = vals.length ? Math.min(...vals) : 0;
     const span = max - min || 1;
-    return props.rows.map(r => ({
-        ...r,
-        rel: isFinite(r.value) ? 12 + ((r.value - min) / span) * 88 : 6,
-        medal: r.rank <= 3 ? ["🥇", "🥈", "🥉"][r.rank - 1] : "#" + r.rank,
-    }));
+    return props.rows.map(r => {
+        const norm = isFinite(r.value)
+            ? (props.ascend ? (max - r.value) / span : (r.value - min) / span)
+            : 0;
+        return {
+            ...r,
+            rel: isFinite(r.value) ? 14 + norm * 86 : 6,
+            medal: r.rank <= 3 ? ["🥇", "🥈", "🥉"][r.rank - 1] : "#" + r.rank,
+        };
+    });
 });
 
 function click(row) {
