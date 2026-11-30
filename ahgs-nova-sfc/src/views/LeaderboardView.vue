@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, reactive, ref } from "vue";
 import { api } from "../lib/api";
 import { store, toast, openSubmissionDrawer, openUserDrawer } from "../lib/store";
 import { navToCurve } from "../lib/router";
-import { FW_LABEL, isViolationFlag } from "../lib/constants";
+import { FW_LABEL, isViolationFlag, isReviewPendingFlag, REVIEW_PENDING_LABEL } from "../lib/constants";
 import { fmtObj, fmtTokens, fmtTime, fullName, parseServerTime, downloadText } from "../lib/format";
 import HbarList from "../charts/HbarList.vue";
 import UserCell from "../components/UserCell.vue";
@@ -88,10 +88,16 @@ function isExcluded(e) {
     return e.archived === true && !(e.ranking_score != null && Number.isFinite(e.ranking_score));
 }
 
-/** 条目状态标签：违规撤榜 / 已归档 / 旧版归档（官方 2026-11 起 review_flag/archived 字段） */
+/** 条目状态标签：违规撤榜 / 待复核暂不入榜 / 已归档 / 旧版归档（官方 2026-11-30 review_flag 取值） */
 function entryTag(e) {
     if (isViolationFlag(e.review_flag))
         return { label: "违规，已撤回", cls: "src-api", title: (e.review_reason ?? "").trim() || "违规记录已从排行榜撤回" };
+    const pf = (e.review_flag ?? "").trim();
+    if (isReviewPendingFlag(pf)) {
+        const meta = REVIEW_PENDING_LABEL[pf];
+        const reason = (e.review_reason ?? "").trim();
+        return { label: meta.label, cls: "src-local", title: reason || meta.title };
+    }
     if (e.archived === true)
         return e.ranking_legacy === true || e.scoring_cohort === "legacy"
             ? { label: "旧版归档", cls: "feature-badge", title: "旧评估标准下的归档记录" }

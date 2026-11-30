@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 import { api, fetchInstances, getToken, getStoredUser } from "../lib/api";
-import { FW_LABEL, STATUS_LABEL, isViolationFlag } from "../lib/constants";
+import { FW_LABEL, STATUS_LABEL, isViolationFlag, isReviewPendingFlag, REVIEW_PENDING_LABEL } from "../lib/constants";
 import { store, toast, setSession, openSubmissionDrawer } from "../lib/store";
 import { navToCurve } from "../lib/router";
 import { downloadBlob, fmtObj, fmtTokens, fmtTime, fullName, parseServerTime, isAscend, fullNum } from "../lib/format";
@@ -806,10 +806,16 @@ function statusName(s) {
     return STATUS_LABEL[s] ?? s ?? "—";
 }
 
-/** 提交记录状态徽标（官方 2026-11：review_flag 违规撤榜 / archived 归档 / ranking_status 评估状态） */
+/** 提交记录状态徽标（官方 2026-11-30：review_flag 违规撤榜 / 待复核 / archived 归档 / ranking_status 评估状态） */
 function subTag(s) {
     if (isViolationFlag(s.review_flag))
         return { label: "违规，已撤回", cls: "src-api", title: (s.review_reason ?? "").trim() || "违规记录已从排行榜撤回" };
+    const pf = (s.review_flag ?? "").trim();
+    if (isReviewPendingFlag(pf)) {
+        const meta = REVIEW_PENDING_LABEL[pf];
+        const reason = (s.review_reason ?? "").trim();
+        return { label: meta.label, cls: "src-local", title: reason || meta.title };
+    }
     if (s.archived === true)
         return s.ranking_legacy === true || s.scoring_cohort === "legacy"
             ? { label: "旧版归档", cls: "feature-badge", title: "旧评估标准下的归档记录" }

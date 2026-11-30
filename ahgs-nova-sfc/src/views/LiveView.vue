@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 import { fetchRecentSubmissions } from "../lib/api";
-import { isViolationFlag } from "../lib/constants";
+import { isViolationFlag, isReviewPendingFlag, REVIEW_PENDING_LABEL } from "../lib/constants";
 import { store, openSubmissionDrawer, openUserDrawer } from "../lib/store";
 import { fmtObj, fmtTokens, fmtTime } from "../lib/format";
 import UserCell from "../components/UserCell.vue";
@@ -147,10 +147,16 @@ function toggleMine() {
     if (mineOnly.value) q.value = "";
 }
 
-/** 已归档/撤回记录的状态标签（官方 2026-11：review_flag 违规撤榜 / archived 归档） */
+/** 已归档/撤回/待复核记录的状态标签（官方 2026-11-30：review_flag 违规撤榜 / 待复核 / archived 归档） */
 function archTag(s) {
     if (isViolationFlag(s.review_flag))
         return { label: "违规，已撤回", cls: "src-api", title: (s.review_reason ?? "").trim() || "违规记录已从排行榜撤回" };
+    const pf = (s.review_flag ?? "").trim();
+    if (isReviewPendingFlag(pf)) {
+        const meta = REVIEW_PENDING_LABEL[pf];
+        const reason = (s.review_reason ?? "").trim();
+        return { label: meta.label, cls: "src-local", title: reason || meta.title };
+    }
     if (s.ranking_legacy === true || s.scoring_cohort === "legacy")
         return { label: "旧版归档", cls: "feature-badge", title: "旧评估标准下的归档记录" };
     return { label: "已归档", cls: "feature-badge", title: "该记录已归档或撤回，成绩保留但不参与排名" };
@@ -239,7 +245,7 @@ onUnmounted(() => clearInterval(timer));
                         <th>框架</th>
                         <th>来源</th>
                         <th>模型</th>
-                        <th class="num">适应度</th>
+                        <th class="num">训练成绩（TRAIN）</th>
                         <th class="num">所耗 token</th>
                         <th>提交时间</th>
                         <th v-if="tab === 'archived'">状态</th>

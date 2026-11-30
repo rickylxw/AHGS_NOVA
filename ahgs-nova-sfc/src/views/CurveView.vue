@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { api, fetchInstances, fetchRecentSubmissions, getToken } from "../lib/api";
-import { FW_LABEL, MAINTENANCE_PAUSE_HINT, STATUS_ACTIVE, STATUS_LABEL, ERROR_CATEGORY, isViolationFlag } from "../lib/constants";
+import { FW_LABEL, MAINTENANCE_PAUSE_HINT, STATUS_ACTIVE, STATUS_LABEL, ERROR_CATEGORY, isViolationFlag, isReviewPendingFlag, REVIEW_PENDING_LABEL, STOP_REASON_KIND } from "../lib/constants";
 import { store, toast, openHeurDrawer } from "../lib/store";
 import { fmtObj, fmtTokens, fmtTime, fullName, isAscend, fullNum } from "../lib/format";
 import LineChart from "../charts/LineChart.vue";
@@ -741,6 +741,18 @@ function statusName(s) {
     return STATUS_LABEL[s] ?? s ?? "—";
 }
 
+/** 秒数 → 人读时长（官方 2026-11-30 起 status 携带 elapsed/eta/avg_generation 秒数字段） */
+function fmtDur(sec) {
+    if (sec == null || !Number.isFinite(sec) || sec < 0) return "—";
+    const s = Math.round(sec);
+    if (s < 60) return s + " 秒";
+    const m = Math.floor(s / 60);
+    if (m < 60) return m + " 分 " + (s % 60) + " 秒";
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + " 小时 " + (m % 60) + " 分";
+    return Math.floor(h / 24) + " 天 " + (h % 24) + " 小时";
+}
+
 /** 失败 Run 的悬停原因（官方 2026-10 起 error_* 字段；列表未携带时为空） */
 function runFailTitle(r) {
     if (r.status !== "failed") return "";
@@ -865,7 +877,10 @@ async function snapChart(ev, title, subtitle, slug) {
                                 failDetail }}</pre>
                     </details>
                 </div>
-                <div class="grid cols-4" style="margin-top: 10px">
+                <div class="notice-bar" v-if="status.stop_reason" style="margin-top: 8px">🛑
+                    <b>{{ STOP_REASON_KIND[status.stop_reason_kind] ?? "停止说明" }}：</b>{{ status.stop_reason }}
+                </div>
+                <div class="grid cols-3" style="margin-top: 10px">
                     <div class="stat">
                         <div class="k">最优适应度</div>
                         <div class="v mono" :title="'完整值：' + fullNum(status.best_objective)">{{ fmtObj(status.best_objective) }}</div>
@@ -875,7 +890,8 @@ async function snapChart(ev, title, subtitle, slug) {
                         <div class="k">代数</div>
                         <div class="v mono">{{ status.current_generation ?? 0 }} / {{ status.total_generations ?? "—"
                             }}</div>
-                        <div class="s">共 {{ history.length }} 代进化记录</div>
+                        <div class="s">共 {{ history.length }} 代进化记录<template v-if="status.remaining_generations"> ·
+                                剩余 {{ status.remaining_generations }} 代</template></div>
                     </div>
                     <div class="stat">
                         <div class="k">种群均值</div>
@@ -890,6 +906,16 @@ async function snapChart(ev, title, subtitle, slug) {
                                 :style="{ width: (status.progress != null ? Math.round(status.progress * 100) : 0) + '%' }">
                             </div>
                         </div>
+                    </div>
+                    <div class="stat">
+                        <div class="k">已耗时</div>
+                        <div class="v mono">{{ fmtDur(status.elapsed_seconds) }}</div>
+                        <div class="s">预计剩余 {{ fmtDur(status.eta_seconds) }}</div>
+                    </div>
+                    <div class="stat">
+                        <div class="k">平均代耗时</div>
+                        <div class="v mono">{{ fmtDur(status.avg_generation_seconds) }}</div>
+                        <div class="s">依已完成代估算</div>
                     </div>
                 </div>
                 <div v-if="mineCompare" class="card vs-mine-card">
@@ -1229,7 +1255,10 @@ async function snapChart(ev, title, subtitle, slug) {
                                 @click="openTaskRun(r)">
                                 <td>{{ r.problem_name || r.problem_key || "—" }}<span v-if="isViolationFlag(r.review_flag)"
                                         class="badge src-api" style="margin-left: 6px"
-                                        :title="r.review_reason || '该任务涉及违规记录'">⚠ 违规</span></td>
+                                        :title="r.review_reason || '该任务涉及违规记录'">⚠ 违规</span><span
+                                        v-if="isReviewPendingFlag(r.review_flag)" class="badge src-local"
+                                        style="margin-left: 6px"
+                                        :title="r.review_reason || REVIEW_PENDING_LABEL[(r.review_flag ?? '').trim()]?.title">待复核，暂不入榜</span></td>
                                 <td><span class="badge" :class="'evo-st-' + r.status" :title="runFailTitle(r)">{{
                                     statusName(r.status) }}</span><span v-if="r.maintenance_paused"
                                         class="badge feature-badge" style="margin-left: 6px"

@@ -51,6 +51,31 @@ export function isViolationFlag(flag) {
     return REVIEW_VIOLATION_FLAGS.has((flag ?? "").trim());
 }
 
+/** 官方 2026-11-30 起 review_flag 新增「待复核」取值：命中即暂不入榜，等待管理员复核 */
+export const REVIEW_PENDING_FLAGS = new Set(["untraceable", "needs_review"]);
+
+/** 待复核记录的标签与说明文案（对应官方 yN/NN/bN/SN 常量） */
+export const REVIEW_PENDING_LABEL = {
+    untraceable: {
+        label: "来源待复核，暂不入榜",
+        title: "当前暂不入榜，等待管理员复核具体依据。",
+    },
+    needs_review: {
+        label: "待复核，暂不入榜",
+        title: "自动检查发现待复核信号，等待管理员核对具体依据。",
+    },
+};
+
+/** review_flag 是否为「待复核，暂不入榜」标记（榜单 / 提交流 / 我的记录统一判定入口） */
+export function isReviewPendingFlag(flag) {
+    return REVIEW_PENDING_FLAGS.has((flag ?? "").trim());
+}
+
+/** 官方 2026-11-30 起 Run 可携带 stop_reason/stop_reason_kind（任务中断说明） */
+export const STOP_REASON_KIND = {
+    platform_release: "平台上线中断说明",
+};
+
 /** 官方 2026-10 起失败的 Run 携带 error_category/error_summary/error_message 等原因字段 */
 export const ERROR_CATEGORY = {
     restart: "服务重启中断",
