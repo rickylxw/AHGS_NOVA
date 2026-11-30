@@ -951,6 +951,57 @@ th.num {
     color: var(--text);
 }
 
+/* Run 实时输出流面板（官方 /api/evolution/{id}/stream 同款：任务运行期逐 token 展示 LLM 输出） */
+.run-stream {
+    margin-top: 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-soft);
+    overflow: hidden;
+}
+
+.run-stream.on-live {
+    border-color: rgba(52, 211, 153, .4);
+}
+
+.run-stream-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+}
+
+.run-stream-body {
+    margin: 0;
+    max-height: 300px;
+    overflow: auto;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+.badge.rs-live {
+    color: #34d399;
+    background: rgba(52, 211, 153, .12);
+    border-color: rgba(52, 211, 153, .4);
+}
+
+.badge.rs-warn {
+    color: #fbbf24;
+    background: rgba(251, 191, 36, .12);
+    border-color: rgba(251, 191, 36, .4);
+}
+
+.badge.rs-idle {
+    color: var(--text-dim);
+    background: var(--card-2);
+    border-color: var(--border);
+}
+
 /* 排行榜：旧评估标准成绩 / holdout 留出段未过（与官方站语义一致） */
 .badge.rk-holdout {
     color: var(--holdout-fg);

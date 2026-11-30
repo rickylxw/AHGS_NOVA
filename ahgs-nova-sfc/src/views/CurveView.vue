@@ -1,6 +1,7 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { api, fetchInstances, fetchRecentSubmissions, getToken } from "../lib/api";
+import { createRunStream } from "../lib/runStream";
 import { FW_LABEL, MAINTENANCE_PAUSE_HINT, STATUS_ACTIVE, STATUS_LABEL, ERROR_CATEGORY, isViolationFlag, isReviewPendingFlag, REVIEW_PENDING_LABEL, STOP_REASON_KIND } from "../lib/constants";
 import { store, toast, openHeurDrawer } from "../lib/store";
 import { fmtObj, fmtTokens, fmtTime, fullName, isAscend, fullNum } from "../lib/format";
@@ -124,6 +125,7 @@ async function loadOwnBoardEntries() {
 onUnmounted(() => {
     if (pollTimer) clearInterval(pollTimer);
     if (runsTimer) clearInterval(runsTimer);
+    runStream?.close();
 });
 
 function pickRun() {
@@ -235,6 +237,7 @@ function loadSource(type, id) {
     pop.value = null;
     rec.value = null;
     status.value = {};
+    resetRunStream();
     try {
         // 注意用 window.history：模板作用域内有同名 history 计算属性
         window.history.replaceState(null, "", type === "run" ? `#/curve?run=${id}` : `#/curve?id=${id}`);
@@ -284,6 +287,76 @@ async function loadRunResults() {
         pop.value = await api(`/api/evolution/${source.value.id}/population`);
     } catch { /* ignore */ }
 }
+
+/* ---------- 实时输出流（官方 /api/evolution/{id}/stream：任务运行期间逐 token 展示 LLM 输出） ---------- */
+const streamText = ref("");
+const streamState = ref("idle"); // idle | connecting | live | reconnecting | ended
+const streamBox = ref(null);
+let runStream = null;
+let streamRunId = null;
+
+/** 仅当监控的是进行中 Run 时建立流连接；终态/切走即断开（保留已收到的输出并标记结束） */
+const streamTarget = computed(() =>
+    source.value?.type === "run" && STATUS_ACTIVE.has(status.value.status) ? source.value.id : null);
+
+function resetRunStream() {
+    runStream?.close();
+    runStream = null;
+    streamRunId = null;
+    streamText.value = "";
+    streamState.value = "idle";
+}
+
+function startRunStream(runId) {
+    if (streamRunId === runId && runStream) return;
+    resetRunStream();
+    streamRunId = runId;
+    streamState.value = "connecting";
+    runStream = createRunStream(runId, {
+        onText: d => { streamText.value += d; },
+        onState: s => { streamState.value = s; },
+    });
+}
+
+watch(streamTarget, t => {
+    if (t != null) startRunStream(t);
+    else if (runStream) {
+        // Run 到达终态：断开连接，保留已收到的输出，徽标转「已结束」
+        runStream.close();
+        runStream = null;
+        streamRunId = null;
+        streamState.value = "ended";
+    }
+});
+
+/* 输出增长时贴底滚动 */
+watch(streamText, () => {
+    nextTick(() => {
+        const el = streamBox.value;
+        if (el) el.scrollTop = el.scrollHeight;
+    });
+});
+
+const streamBadge = computed(() => {
+    if (status.value.status === "paused") return { cls: "rs-idle", label: "已暂停" };
+    switch (streamState.value) {
+        case "live": return { cls: "rs-live", label: "实时输出中" };
+        case "connecting": return { cls: "rs-warn", label: "连接中" };
+        case "reconnecting": return { cls: "rs-warn", label: "重连中" };
+        case "ended": return { cls: "rs-idle", label: "已结束" };
+        default: return { cls: "rs-idle", label: "未连接" };
+    }
+});
+
+const streamEmptyHint = computed(() => {
+    if (status.value.status === "paused") return "任务已暂停，继续后恢复输出";
+    switch (streamState.value) {
+        case "reconnecting": return "连接中断，正在重连…";
+        case "connecting": return "正在连接实时输出…";
+        case "ended": return "本次输出已结束";
+        default: return "等待模型输出…";
+    }
+});
 
 const history = computed(() => results.value?.history ?? []);
 const lastHistory = computed(() => history.value.at(-1) ?? {});
@@ -917,6 +990,16 @@ async function snapChart(ev, title, subtitle, slug) {
                         <div class="v mono">{{ fmtDur(status.avg_generation_seconds) }}</div>
                         <div class="s">依已完成代估算</div>
                     </div>
+                </div>
+                <div v-if="streamState !== 'idle' || streamText" class="run-stream"
+                    :class="{ 'on-live': streamState === 'live' }">
+                    <div class="run-stream-head">
+                        <b>实时输出</b>
+                        <span class="badge" :class="streamBadge.cls">{{ streamBadge.label }}</span>
+                        <span class="hint" style="margin-left: auto">{{ streamText ? streamText.length.toLocaleString() +
+                            " 字符 · 滚动可回看" : "任务运行期间的模型输出" }}</span>
+                    </div>
+                    <pre ref="streamBox" class="run-stream-body mono">{{ streamText || streamEmptyHint }}</pre>
                 </div>
                 <div v-if="mineCompare" class="card vs-mine-card">
                     <span class="vs-mine-ico">🎯</span>
