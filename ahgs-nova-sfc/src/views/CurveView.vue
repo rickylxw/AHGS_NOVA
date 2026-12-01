@@ -9,6 +9,7 @@ import LineChart from "../charts/LineChart.vue";
 import BarChart from "../charts/BarChart.vue";
 import { exportChartPng } from "../charts/exportChart";
 import KeywordInsight from "../components/KeywordInsight.vue";
+import CopyButton from "../components/CopyButton.vue";
 import CodeBlock from "../components/CodeBlock.vue";
 import Avatar from "../components/Avatar.vue";
 import FwBadge from "../components/FwBadge.vue";
@@ -292,6 +293,7 @@ async function loadRunResults() {
 const streamText = ref("");
 const streamState = ref("idle"); // idle | connecting | live | reconnecting | ended
 const streamBox = ref(null);
+const streamOpen = ref(false); // 默认收起，点头部展开（官方 evo-llm-toggle 同交互）
 let runStream = null;
 let streamRunId = null;
 
@@ -338,13 +340,13 @@ watch(streamText, () => {
 });
 
 const streamBadge = computed(() => {
-    if (status.value.status === "paused") return { cls: "rs-idle", label: "已暂停" };
+    if (status.value.status === "paused") return { cls: "rs-idle", dot: "", label: "已暂停" };
     switch (streamState.value) {
-        case "live": return { cls: "rs-live", label: "实时输出中" };
-        case "connecting": return { cls: "rs-warn", label: "连接中" };
-        case "reconnecting": return { cls: "rs-warn", label: "重连中" };
-        case "ended": return { cls: "rs-idle", label: "已结束" };
-        default: return { cls: "rs-idle", label: "未连接" };
+        case "live": return { cls: "rs-live", dot: "dot-live", label: "实时输出中" };
+        case "connecting": return { cls: "rs-warn", dot: "dot-warn", label: "连接中" };
+        case "reconnecting": return { cls: "rs-warn", dot: "dot-warn", label: "重连中" };
+        case "ended": return { cls: "rs-idle", dot: "", label: "已结束" };
+        default: return { cls: "rs-idle", dot: "", label: "未连接" };
     }
 });
 
@@ -993,13 +995,20 @@ async function snapChart(ev, title, subtitle, slug) {
                 </div>
                 <div v-if="streamState !== 'idle' || streamText" class="run-stream"
                     :class="{ 'on-live': streamState === 'live' }">
-                    <div class="run-stream-head">
+                    <div class="run-stream-head" role="button" tabindex="0"
+                        :title="streamOpen ? '收起实时输出' : '展开实时输出'" @click="streamOpen = !streamOpen"
+                        @keydown.enter.prevent="streamOpen = !streamOpen">
+                        <span class="stream-caret">{{ streamOpen ? "▾" : "▸" }}</span>
+                        <span class="stream-dot" :class="streamBadge.dot"></span>
                         <b>实时输出</b>
                         <span class="badge" :class="streamBadge.cls">{{ streamBadge.label }}</span>
                         <span class="hint" style="margin-left: auto">{{ streamText ? streamText.length.toLocaleString() +
-                            " 字符 · 滚动可回看" : "任务运行期间的模型输出" }}</span>
+                            " 字符" : "" }}</span>
+                        <span class="stream-actions" @click.stop>
+                            <CopyButton v-if="streamText" :text="streamText" inline />
+                        </span>
                     </div>
-                    <pre ref="streamBox" class="run-stream-body mono">{{ streamText || streamEmptyHint }}</pre>
+                    <pre v-show="streamOpen" ref="streamBox" class="run-stream-body mono">{{ streamText || streamEmptyHint }}</pre>
                 </div>
                 <div v-if="mineCompare" class="card vs-mine-card">
                     <span class="vs-mine-ico">🎯</span>

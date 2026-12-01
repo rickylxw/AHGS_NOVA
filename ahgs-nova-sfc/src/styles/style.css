@@ -971,6 +971,67 @@ th.num {
     padding: 8px 12px;
     border-bottom: 1px solid var(--border);
     font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.run-stream-head:hover {
+    background: var(--card-2);
+}
+
+.stream-caret {
+    width: 12px;
+    color: var(--text-faint);
+    font-size: 11px;
+    flex: none;
+    text-align: center;
+}
+
+/* 状态圆点（官方 evo-llm-live-dot 同视觉：live 绿色带辉光，warn 琥珀；运行中呼吸闪烁） */
+.stream-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-faint);
+    flex: none;
+}
+
+.stream-dot.dot-live {
+    background: var(--good);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--good) 75%, transparent);
+    animation: streamBreath 1.4s ease-in-out infinite;
+}
+
+.stream-dot.dot-warn {
+    background: #d9a227;
+    animation: streamBreath 1.4s ease-in-out infinite;
+}
+
+@keyframes streamBreath {
+
+    0%,
+    100% {
+        opacity: .45;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .stream-dot.dot-live,
+    .stream-dot.dot-warn {
+        animation: none;
+    }
+}
+
+.stream-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
 }
 
 .run-stream-body {
