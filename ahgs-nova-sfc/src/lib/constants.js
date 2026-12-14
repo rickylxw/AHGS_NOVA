@@ -5,7 +5,7 @@
 export const DEFAULT_API = "";
 
 /** 展示用平台地址（页脚 / 设置占位 / 错误提示的回退显示），不作请求基址 */
-export const PLATFORM_API = "http://10.201.186.15:8090";
+export const PLATFORM_API = "http://223.3.84.79:8090";
 
 export const LS = {
     token: "ahgs_token",

@@ -18,7 +18,7 @@ There is no test framework. Minimum verification bar for any change: `npm run bu
 routes open with no console errors. For rendering/layout alignment work, compare DOMs via a mock API + headless
 Chrome (see "Parity with the older editions" below).
 
-The backend defaults to `http://10.201.186.15:8090` (`DEFAULT_API` in `src/lib/constants.js`). **Since the
+The backend defaults to `http://223.3.84.79:8090` (`DEFAULT_API` in `src/lib/constants.js`). **Since the
 platform update on 2026-10-23 the server rejects all cross-origin browser calls** (CORS preflights get 400,
 no `Access-Control-Allow-Origin` on anything), so browsers can no longer hit it from another origin. In the
 dev server (`npm run dev`) `apiBase()` therefore falls back to same-origin, and `vite.config.js` proxies

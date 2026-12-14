@@ -2,7 +2,7 @@
 "use strict";
 
 /* ---------- 配置与状态 ---------- */
-const DEFAULT_API = "http://10.201.186.15:8090";
+const DEFAULT_API = "http://223.3.84.79:8090";
 const LS = {
     token: "ahgs_token",
     user: "ahgs_user",
