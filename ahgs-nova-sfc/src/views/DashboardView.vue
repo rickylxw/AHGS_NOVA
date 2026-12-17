@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { api, fetchRecentSubmissions } from "../lib/api";
 import { store, toast, openSubmissionDrawer, openUserDrawer } from "../lib/store";
 import { FW_LABEL, PALETTE } from "../lib/constants";
-import { fmtObj, fmtTokens, fmtTime, fullName, parseServerTime } from "../lib/format";
+import { fileStamp, fmtObj, fmtTokens, fmtTime, fullName, parseServerTime } from "../lib/format";
 import { exportChartPng } from "../charts/exportChart";
 import BarChart from "../charts/BarChart.vue";
 import DonutChart from "../charts/DonutChart.vue";
@@ -127,7 +127,7 @@ async function snapChart(ev, title, subtitle, slug) {
         await exportChartPng(card, {
             title,
             subtitle,
-            filename: `NOVA_${slug}_${new Date().toISOString().slice(0, 10)}.png`,
+            filename: `NOVA_${slug}_${fileStamp()}.png`,
         });
         toast("图表已导出", "ok");
     } catch (e) {

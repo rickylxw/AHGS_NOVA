@@ -4,7 +4,7 @@ import { api, fetchInstances, fetchRecentSubmissions, getToken } from "../lib/ap
 import { createRunStream } from "../lib/runStream";
 import { FW_LABEL, MAINTENANCE_PAUSE_HINT, STATUS_ACTIVE, STATUS_LABEL, ERROR_CATEGORY, isViolationFlag, isReviewPendingFlag, REVIEW_PENDING_LABEL, STOP_REASON_KIND } from "../lib/constants";
 import { store, toast, openHeurDrawer } from "../lib/store";
-import { fmtObj, fmtTokens, fmtTime, fullName, isAscend, fullNum } from "../lib/format";
+import { fileStamp, fmtObj, fmtTokens, fmtTime, fullName, isAscend, fullNum } from "../lib/format";
 import LineChart from "../charts/LineChart.vue";
 import BarChart from "../charts/BarChart.vue";
 import { exportChartPng } from "../charts/exportChart";
@@ -847,7 +847,7 @@ async function snapChart(ev, title, subtitle, slug) {
         await exportChartPng(card, {
             title,
             subtitle,
-            filename: `NOVA_${tag}_${slug}_${new Date().toISOString().slice(0, 10)}.png`,
+            filename: `NOVA_${tag}_${slug}_${fileStamp()}.png`,
         });
         toast("图表已导出", "ok");
     } catch (e) {

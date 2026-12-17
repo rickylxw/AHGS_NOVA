@@ -4,7 +4,7 @@ import { api, fetchInstances, getToken, getStoredUser } from "../lib/api";
 import { FW_LABEL, STATUS_LABEL, isViolationFlag, isReviewPendingFlag, REVIEW_PENDING_LABEL } from "../lib/constants";
 import { store, toast, setSession, openSubmissionDrawer } from "../lib/store";
 import { navToCurve } from "../lib/router";
-import { downloadBlob, fmtObj, fmtTokens, fmtTime, fullName, parseServerTime, isAscend, fullNum } from "../lib/format";
+import { downloadBlob, fileStamp, fmtObj, fmtTokens, fmtTime, fullName, parseServerTime, isAscend, fullNum } from "../lib/format";
 import Sparkline from "../charts/Sparkline.vue";
 import FwBadge from "../components/FwBadge.vue";
 import SrcBadge from "../components/SrcBadge.vue";
@@ -629,7 +629,7 @@ async function exportScoreCard() {
         const blob = await new Promise(res => cv.toBlob(res, "image/png"));
         if (!blob) throw new Error("画布导出失败");
         const name = (store.user?.display_name || store.user?.username || "me").replace(/[\\/:*?"<>| ]/g, "_");
-        downloadBlob(`NOVA成绩单_${name}_${now.toISOString().slice(0, 10)}.png`, blob);
+        downloadBlob(`NOVA成绩单_${name}_${fileStamp(now)}.png`, blob);
         toast("成绩图已导出", "ok");
         imgSuccess.value = true;
     } catch (e) {

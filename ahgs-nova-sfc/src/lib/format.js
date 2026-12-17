@@ -42,6 +42,12 @@ export function fullName(e) {
     return (e && (e.display_name || e.username)) || "—";
 }
 
+/** 导出文件名时间戳（本地时间，精确到秒），如 20261217_153045 —— 不含冒号，Windows 文件名安全 */
+export function fileStamp(d = new Date()) {
+    const p = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+
 export function downloadText(filename, text, mime = "text/csv;charset=utf-8") {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\uFEFF" + text], { type: mime }));

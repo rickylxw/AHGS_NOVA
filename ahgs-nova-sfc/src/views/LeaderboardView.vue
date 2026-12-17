@@ -4,7 +4,7 @@ import { api } from "../lib/api";
 import { store, toast, openSubmissionDrawer, openUserDrawer } from "../lib/store";
 import { navToCurve } from "../lib/router";
 import { FW_LABEL, isViolationFlag, isReviewPendingFlag, REVIEW_PENDING_LABEL } from "../lib/constants";
-import { fmtObj, fmtTokens, fmtTime, fullName, parseServerTime, downloadText } from "../lib/format";
+import { fileStamp, fmtObj, fmtTokens, fmtTime, fullName, parseServerTime, downloadText } from "../lib/format";
 import HbarList from "../charts/HbarList.vue";
 import UserCell from "../components/UserCell.vue";
 import FwBadge from "../components/FwBadge.vue";
@@ -225,7 +225,7 @@ function exportCsv() {
                 .join(",")
         );
     downloadText(
-        `ranking_${problemKey.value}_${new Date().toISOString().slice(0, 10)}.csv`,
+        `ranking_${problemKey.value}_${fileStamp()}.csv`,
         [head, ...lines].join("\n")
     );
     toast(`已导出 ${list.length} 条记录`, "ok");
