@@ -586,6 +586,31 @@ select.input {
     background: var(--row-hover);
 }
 
+/* 成绩图导出风格下拉（我的空间标题行与名次卡弹窗各一个，共用同一状态）：尺寸对齐相邻的 .btn.small；
+   窄屏字号与 .input 一样提到 16px（见下方 760px 媒体查询），需保证本规则排在它之前 */
+.sel-export-theme {
+    margin-left: 8px;
+    padding: 3px 6px 3px 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    background: var(--card-2);
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color .15s, color .15s;
+}
+
+.sel-export-theme:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.sel-export-theme:disabled {
+    opacity: .42;
+    cursor: not-allowed;
+}
+
 .btn.danger:hover {
     border-color: var(--bad);
     color: var(--bad);
@@ -2066,7 +2091,8 @@ th.num {
 
     .field input,
     .field select,
-    .input {
+    .input,
+    .sel-export-theme {
         font-size: 16px;
     }
 

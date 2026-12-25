@@ -170,7 +170,7 @@ function jumpTo(key) {
     });
 }
 
-/* ---------- 成绩海报导出（Canvas 手绘，无第三方依赖；配色跟随当前明暗主题） ---------- */
+/* ---------- 成绩海报导出（Canvas 手绘，无第三方依赖；配色默认跟随当前明暗主题，也可固定为亮色 / 暗色） ---------- */
 const imgBusy = ref(false);      // 正在生成图片
 const imgCooldown = ref(false);  // 导出完成后的短暂冷却，防止快速连点重复导出
 const imgSuccess = ref(true);    // 冷却期间展示的结果提示（成功/失败）
@@ -179,6 +179,8 @@ const exportBtnLabel = computed(() => {
     if (imgCooldown.value) return imgSuccess.value ? "✅ 导出成功" : "❌ 导出失败";
     return "📤 导出成绩图";
 });
+/** 成绩图风格：auto = 跟随当前明暗主题（默认）；light / dark = 固定导出为亮色 / 暗色 */
+const exportTheme = ref("auto");
 
 function hexToRgba(hex, a) {
     const m = /^#([0-9a-f]{6})$/i.exec(hex || "");
@@ -226,6 +228,36 @@ function fitText(ctx, text, maxW) {
     return t + "…";
 }
 
+/** 导出图用到的主题 CSS 变量（style.css 两套 [data-theme] 令牌的子集） */
+const THEME_VARS = [
+    "--text", "--text-dim", "--text-faint", "--accent", "--accent-2", "--good", "--bad",
+    "--gold", "--silver", "--bronze", "--border", "--border-strong", "--card", "--card-2",
+    "--bg", "--bg-soft", "--fw-custom-fg", "--fw-custom-bg", "--fw-ahg-fg", "--fw-ahg-bg", "--src-local-fg",
+];
+
+/**
+ * 读取上述变量在指定主题（"light" | "dark"）下的取值快照；theme 为 null 时读当前 <html>（跟随页面主题）。
+ * 指定主题时挂一个带 data-theme 的隐藏探针元素来读：主题变量定义在 [data-theme] 选择器上，探针自身即可命中。
+ * 不临时改写 <html data-theme>（全文档样式要重算，还可能牵动 .btn / .chip 等元素的过渡动画），探针只影响它自己。
+ */
+function readThemeVars(theme) {
+    let probe = null;
+    if (theme) {
+        probe = document.createElement("div");
+        probe.dataset.theme = theme;
+        probe.style.display = "none";
+        document.body.appendChild(probe);
+    }
+    try {
+        const cs = getComputedStyle(probe ?? document.documentElement);
+        const out = {};
+        for (const n of THEME_VARS) out[n] = cs.getPropertyValue(n).trim();
+        return out;
+    } finally {
+        probe?.remove();
+    }
+}
+
 async function exportScoreCard() {
     if (imgBusy.value || imgCooldown.value) return;
     imgBusy.value = true;
@@ -253,10 +285,14 @@ async function exportScoreCard() {
         if (!cards.length) throw new Error("暂无可导出的成绩数据，请稍后重试");
         const now = new Date();
 
-        // 主题配色：直接读取页面 CSS 变量，导出图与当前明暗主题一致
-        const cs = getComputedStyle(document.documentElement);
-        const v = n => cs.getPropertyValue(n).trim();
-        const dark = (document.documentElement.getAttribute("data-theme") || store.theme || "dark") !== "light";
+        // 主题配色：直接读取页面 CSS 变量。「默认」与当前明暗主题一致；选了亮色 / 暗色则导出为对应风格
+        const mode = exportTheme.value;
+        const fixed = mode === "light" || mode === "dark";
+        const dark = fixed
+            ? mode === "dark"
+            : (document.documentElement.getAttribute("data-theme") || store.theme || "dark") !== "light";
+        const vars = readThemeVars(fixed ? mode : null);
+        const v = n => vars[n] || "";
         const P = {
             text: v("--text") || "#e8eeff",
             dim: v("--text-dim") || "#9aa8cc",
@@ -1076,6 +1112,12 @@ async function savePassword() {
     </div>
     <div v-else class="card">
         <h2>我的空间 <span class="tail">{{ meta }}
+                <select v-model="exportTheme" class="sel-export-theme" :disabled="imgBusy"
+                    title="导出图片的风格（默认跟随当前主题）" aria-label="导出图片的风格">
+                    <option value="auto">默认</option>
+                    <option value="light">亮色</option>
+                    <option value="dark">暗色</option>
+                </select>
                 <button class="btn small" style="margin-left: 8px" :disabled="imgBusy || imgCooldown"
                     title="把各赛道名次与成绩导出为一张图片" @click="exportScoreCard">{{ exportBtnLabel }}</button>
                 <button class="btn small" style="margin-left: 8px" title="各赛道名次一览"
@@ -1360,7 +1402,13 @@ async function savePassword() {
         <div class="modal rank-card">
             <div class="rank-card-head">
                 <h3>🏆 各赛道名次<span class="rank-card-user">{{ fullName(store.user) }}</span></h3>
-                <button class="btn small" style="margin-left: auto; margin-right: 10px" :disabled="imgBusy || imgCooldown"
+                <select v-model="exportTheme" class="sel-export-theme" style="margin-left: auto" :disabled="imgBusy"
+                    title="导出图片的风格（默认跟随当前主题）" aria-label="导出图片的风格">
+                    <option value="auto">默认</option>
+                    <option value="light">亮色</option>
+                    <option value="dark">暗色</option>
+                </select>
+                <button class="btn small" style="margin-left: 8px; margin-right: 10px" :disabled="imgBusy || imgCooldown"
                     title="把各赛道名次与成绩导出为一张图片" @click="exportScoreCard">{{ exportBtnLabel }}</button>
                 <button class="drawer-close" aria-label="关闭" @click="closeRankCard">×</button>
             </div>
