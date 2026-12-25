@@ -330,11 +330,21 @@ async function exportScoreCard() {
         };
 
         const sans = ink
-            ? '"Songti SC","STSong","Noto Serif SC","SimSun","Microsoft YaHei",serif'
+            ? '"STKaiti","KaiTi","Kaiti SC","DFKai-SB","AR PL UKai CN","FZKai-Z03S","Noto Serif SC",serif'
             : '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
-        const mono = '"JetBrains Mono",Consolas,monospace';
-        const F = {
-            title: `${ink ? 700 : 700} ${ink ? 20 : 19}px ${sans}`, user: `600 13.5px ${sans}`,
+        const mono = ink
+            ? '"STKaiti","KaiTi","Kaiti SC","DFKai-SB","AR PL UKai CN","FZKai-Z03S","Noto Serif SC",serif'
+            : '"JetBrains Mono",Consolas,monospace';
+        const F = ink ? {
+            title: `700 22px ${sans}`, user: `700 15px ${sans}`,
+            meta: `600 13.5px ${sans}`, clock: `600 13.5px ${mono}`,
+            head: `600 12.5px ${sans}`,
+            name: `700 17px ${sans}`, sub: `600 12.5px ${sans}`, model: `500 13.5px ${mono}`,
+            pill: `700 13px ${sans}`, gap: `600 14px ${sans}`, num: `600 14.5px ${mono}`,
+            last: `500 13.5px ${mono}`, score: `700 16px ${mono}`, badge: `600 11.5px ${sans}`,
+            foot: `500 13px ${sans}`,
+        } : {
+            title: `700 19px ${sans}`, user: `600 13.5px ${sans}`,
             meta: `500 12.5px ${sans}`, clock: `500 12.5px ${mono}`,
             head: `600 11.5px ${sans}`,
             name: `600 15.5px ${sans}`, sub: `500 12px ${sans}`, model: `400 12.5px ${mono}`,
@@ -415,21 +425,24 @@ async function exportScoreCard() {
             ctx.fillRect(0, 0, W, H);
         }
 
-        // 主卡片 + 顶部饰条 / 水墨宣纸肌理与双线画框
+        // 主卡片 + 顶部饰条 / 水墨宣纸肌理与圆角双线画框（统一保留现代圆角卡片造型）
         const cardX = M, cardY = M;
-        const cardR = ink ? 2 : 16;
+        const cardR = 16;
         ctx.save();
-        ctx.shadowColor = ink ? "rgba(58,44,28,.16)" : (dark ? "rgba(0,0,0,.55)" : "rgba(31,51,110,.16)");
-        ctx.shadowBlur = ink ? 34 : 42;
-        ctx.shadowOffsetY = ink ? 12 : 14;
+        ctx.shadowColor = ink ? "rgba(48,36,24,.22)" : (dark ? "rgba(0,0,0,.55)" : "rgba(31,51,110,.16)");
+        ctx.shadowBlur = ink ? 46 : 42;
+        ctx.shadowOffsetY = ink ? 16 : 14;
         rr(ctx, cardX, cardY, cardW, cardH, cardR);
         ctx.fillStyle = P.card;
         ctx.fill();
         ctx.restore();
 
         if (ink) {
-            drawInkCardDecor(ctx, cardX, cardY, cardW, cardH);
-            drawInkFrame(ctx, cardX, cardY, cardW, cardH);
+            drawInkCardDecor(ctx, cardX, cardY, cardW, cardH, cardR);
+            drawInkFrame(ctx, cardX, cardY, cardW, cardH, cardR);
+            // 极淡墨渗柔边，让毛笔楷书仿佛自然沁入宣纸纤维
+            ctx.shadowColor = "rgba(30,24,18,.15)";
+            ctx.shadowBlur = 0.7;
         } else {
             ctx.save();
             rr(ctx, cardX, cardY, cardW, cardH, cardR);
@@ -571,14 +584,14 @@ async function exportScoreCard() {
             // 前三高亮行底色 / 已参与行微弱分隔
             if (!dim && c.rank != null && c.rank <= 3) {
                 const topGrad = ctx.createLinearGradient(cx0 - 6, 0, cardX + cardW - CARD_PAD_X + 6, 0);
-                topGrad.addColorStop(0, ink ? (c.rank === 1 ? "rgba(184,59,42,.058)" : "rgba(158,109,36,.048)") : "rgba(251,191,36,.09)");
-                topGrad.addColorStop(0.65, "transparent");
-                rr(ctx, cx0 - 6, y + 2, cardW - CARD_PAD_X * 2 + 12, ROW_H - 4, ink ? 4 : 8);
+                topGrad.addColorStop(0, ink ? (c.rank === 1 ? "rgba(182,54,38,.075)" : "rgba(150,101,30,.06)") : "rgba(251,191,36,.09)");
+                topGrad.addColorStop(0.68, "transparent");
+                rr(ctx, cx0 - 6, y + 2, cardW - CARD_PAD_X * 2 + 12, ROW_H - 4, 8);
                 ctx.fillStyle = topGrad;
                 ctx.fill();
             } else if (!dim) {
-                rr(ctx, cx0 - 6, y + 2, cardW - CARD_PAD_X * 2 + 12, ROW_H - 4, ink ? 4 : 8);
-                ctx.fillStyle = ink ? "rgba(42,36,30,.022)" : (dark ? "rgba(148,178,255,.03)" : "rgba(31,51,110,.025)");
+                rr(ctx, cx0 - 6, y + 2, cardW - CARD_PAD_X * 2 + 12, ROW_H - 4, 8);
+                ctx.fillStyle = ink ? "rgba(42,34,26,.024)" : (dark ? "rgba(148,178,255,.03)" : "rgba(31,51,110,.025)");
                 ctx.fill();
             }
 
@@ -591,27 +604,26 @@ async function exportScoreCard() {
                 ctx.stroke();
             }
 
-            // 名次（圆角徽章，水墨风改为利落小方章；未过为红字，未参加为统一宽度灰徽章）
+            // 名次（统一圆角徽章；未过为红字，未参加为统一宽度灰徽章）
             ctx.font = F.pill;
-            const pillR = ink ? 4 : 12;
             if (c.failed) {
                 ctx.fillStyle = P.bad;
                 ctx.fillText(r.rankText, cx0, rowCY);
             } else if (dim) {
-                rr(ctx, cx0, rowCY - 12, pillW, 24, pillR);
-                ctx.fillStyle = ink ? "rgba(140,131,118,.075)" : (dark ? "rgba(148,163,184,.08)" : "rgba(100,116,139,.08)");
+                rr(ctx, cx0, rowCY - 12, pillW, 24, 12);
+                ctx.fillStyle = ink ? "rgba(132,122,108,.085)" : (dark ? "rgba(148,163,184,.08)" : "rgba(100,116,139,.08)");
                 ctx.fill();
-                ctx.strokeStyle = ink ? "rgba(140,131,118,.22)" : (dark ? "rgba(148,163,184,.16)" : "rgba(100,116,139,.16)");
+                ctx.strokeStyle = ink ? "rgba(132,122,108,.24)" : (dark ? "rgba(148,163,184,.16)" : "rgba(100,116,139,.16)");
                 ctx.lineWidth = 1;
                 ctx.stroke();
                 ctx.fillStyle = P.faint;
                 ctx.fillText(r.rankText, cx0 + (pillW - mw(r.rankText, F.pill)) / 2, rowCY);
             } else {
                 const rc = c.rank === 1 ? (ink ? P.seal : P.gold) : c.rank === 2 ? P.silver : c.rank === 3 ? P.bronze : (v("--src-local-fg") || P.accent);
-                rr(ctx, cx0, rowCY - 12, pillW, 24, pillR);
+                rr(ctx, cx0, rowCY - 12, pillW, 24, 12);
                 ctx.fillStyle = pillBg[c.rank] || pillBg.def;
                 ctx.fill();
-                ctx.strokeStyle = hexToRgba(rc.startsWith("#") ? rc : "#94b2ff", ink ? .32 : .38);
+                ctx.strokeStyle = hexToRgba(rc.startsWith("#") ? rc : "#94b2ff", ink ? .36 : .38);
                 ctx.lineWidth = 1;
                 ctx.stroke();
                 ctx.fillStyle = rc;
@@ -626,7 +638,7 @@ async function exportScoreCard() {
             if (r.fw) {
                 const [fwT, fwB] = fwTheme[c.fw === "custom" ? "custom" : "ahg"];
                 const fwW = mw(r.fw, F.sub) + 16;
-                rr(ctx, bx, rowCY - 9.5, fwW, 19, ink ? 3.5 : 9.5);
+                rr(ctx, bx, rowCY - 9.5, fwW, 19, 9.5);
                 ctx.fillStyle = fwB;
                 ctx.fill();
                 ctx.font = F.sub;
@@ -658,8 +670,8 @@ async function exportScoreCard() {
             ctx.fillStyle = dim ? P.faint : P.text;
             if (r.legacy && !dim && !c.failed) {
                 const badgeW = mw("旧评估", F.badge) + 14;
-                rr(ctx, scoreR - badgeW, rowCY - 8, badgeW, 16, ink ? 3 : 8);
-                ctx.fillStyle = ink ? "rgba(42,36,30,.065)" : (dark ? "rgba(148,178,255,.10)" : "rgba(31,51,110,.07)");
+                rr(ctx, scoreR - badgeW, rowCY - 8, badgeW, 16, 8);
+                ctx.fillStyle = ink ? "rgba(42,34,26,.075)" : (dark ? "rgba(148,178,255,.10)" : "rgba(31,51,110,.07)");
                 ctx.fill();
                 ctx.font = F.badge;
                 ctx.fillStyle = P.dim;
