@@ -5,7 +5,7 @@ import { FW_LABEL, STATUS_LABEL, isViolationFlag, isReviewPendingFlag, REVIEW_PE
 import { store, toast, setSession, openSubmissionDrawer, setExportTheme } from "../lib/store";
 import { navToCurve } from "../lib/router";
 import { downloadBlob, fileStamp, fmtObj, fmtTokens, fmtTime, fullName, parseServerTime, isAscend, fullNum } from "../lib/format";
-import { INK_PALETTE, INK_FW_THEME, INK_PILL_BG, drawInkBackdrop, drawInkCardDecor, drawInkFrame, drawInkRule, drawSealStamp, loadInkAsset } from "../lib/exportInk";
+import { INK_PALETTE, INK_FW_THEME, INK_PILL_BG, drawInkBackdrop, drawInkCardDecor, drawInkFrame, drawInkRule, drawInkRowWash, drawInkBadgeWash, drawSealStamp, loadInkAsset } from "../lib/exportInk";
 import seuPineUrl from "../assets/seu-pine.svg";
 import seuEmblemUrl from "../assets/seu-emblem.svg";
 import Sparkline from "../charts/Sparkline.vue";
@@ -587,18 +587,27 @@ async function exportScoreCard() {
             const c = r.c, dim = r.dim;
             const rowCY = y + ROW_H / 2;
 
-            // 前三高亮行底色 / 已参与行微弱分隔
+            // 前三高亮行底色 / 已参与行微弱分隔（水墨模式全用两端渐隐的墨韵遮罩）
             if (!dim && c.rank != null && c.rank <= 3) {
-                const topGrad = ctx.createLinearGradient(cx0 - 6, 0, cardX + cardW - CARD_PAD_X + 6, 0);
-                topGrad.addColorStop(0, ink ? (c.rank === 1 ? "rgba(182,54,38,.075)" : "rgba(150,101,30,.06)") : "rgba(251,191,36,.09)");
-                topGrad.addColorStop(0.68, "transparent");
-                rr(ctx, cx0 - 6, y + 2, cardW - CARD_PAD_X * 2 + 12, ROW_H - 4, 8);
-                ctx.fillStyle = topGrad;
-                ctx.fill();
+                if (ink) {
+                    const tint = c.rank === 1 ? "180,52,36" : c.rank === 2 ? "75,82,88" : "129,73,42";
+                    drawInkRowWash(ctx, cx0 - 6, y + 2, cardW - CARD_PAD_X * 2 + 12, ROW_H - 4, 8, tint, c.rank === 1 ? 0.085 : 0.068);
+                } else {
+                    const topGrad = ctx.createLinearGradient(cx0 - 6, 0, cardX + cardW - CARD_PAD_X + 6, 0);
+                    topGrad.addColorStop(0, "rgba(251,191,36,.09)");
+                    topGrad.addColorStop(0.68, "transparent");
+                    rr(ctx, cx0 - 6, y + 2, cardW - CARD_PAD_X * 2 + 12, ROW_H - 4, 8);
+                    ctx.fillStyle = topGrad;
+                    ctx.fill();
+                }
             } else if (!dim) {
-                rr(ctx, cx0 - 6, y + 2, cardW - CARD_PAD_X * 2 + 12, ROW_H - 4, 8);
-                ctx.fillStyle = ink ? "rgba(42,34,26,.024)" : (dark ? "rgba(148,178,255,.03)" : "rgba(31,51,110,.025)");
-                ctx.fill();
+                if (ink) {
+                    drawInkRowWash(ctx, cx0 - 6, y + 2, cardW - CARD_PAD_X * 2 + 12, ROW_H - 4, 8, "38,34,28", 0.032);
+                } else {
+                    rr(ctx, cx0 - 6, y + 2, cardW - CARD_PAD_X * 2 + 12, ROW_H - 4, 8);
+                    ctx.fillStyle = dark ? "rgba(148,178,255,.03)" : "rgba(31,51,110,.025)";
+                    ctx.fill();
+                }
             }
 
             if (idx > 0) {
@@ -610,28 +619,37 @@ async function exportScoreCard() {
                 ctx.stroke();
             }
 
-            // 名次（统一圆角徽章；未过为红字，未参加为统一宽度灰徽章）
+            // 名次（统一圆角徽章；水墨模式采用中心稍润、边缘微收的墨韵晕染遮罩）
             ctx.font = F.pill;
             if (c.failed) {
                 ctx.fillStyle = P.bad;
                 ctx.fillText(r.rankText, cx0, rowCY);
             } else if (dim) {
-                rr(ctx, cx0, rowCY - 12, pillW, 24, 12);
-                ctx.fillStyle = ink ? "rgba(132,122,108,.085)" : (dark ? "rgba(148,163,184,.08)" : "rgba(100,116,139,.08)");
-                ctx.fill();
-                ctx.strokeStyle = ink ? "rgba(132,122,108,.24)" : (dark ? "rgba(148,163,184,.16)" : "rgba(100,116,139,.16)");
-                ctx.lineWidth = 1;
-                ctx.stroke();
+                if (ink) {
+                    drawInkBadgeWash(ctx, cx0, rowCY - 12, pillW, 24, 12, "125,115,101", 0.085, 0.22);
+                } else {
+                    rr(ctx, cx0, rowCY - 12, pillW, 24, 12);
+                    ctx.fillStyle = dark ? "rgba(148,163,184,.08)" : "rgba(100,116,139,.08)";
+                    ctx.fill();
+                    ctx.strokeStyle = dark ? "rgba(148,163,184,.16)" : "rgba(100,116,139,.16)";
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
                 ctx.fillStyle = P.faint;
                 ctx.fillText(r.rankText, cx0 + (pillW - mw(r.rankText, F.pill)) / 2, rowCY);
             } else {
                 const rc = c.rank === 1 ? (ink ? P.seal : P.gold) : c.rank === 2 ? P.silver : c.rank === 3 ? P.bronze : (v("--src-local-fg") || P.accent);
-                rr(ctx, cx0, rowCY - 12, pillW, 24, 12);
-                ctx.fillStyle = pillBg[c.rank] || pillBg.def;
-                ctx.fill();
-                ctx.strokeStyle = hexToRgba(rc.startsWith("#") ? rc : "#94b2ff", ink ? .36 : .38);
-                ctx.lineWidth = 1;
-                ctx.stroke();
+                if (ink) {
+                    const rgb = c.rank === 1 ? "180,52,36" : c.rank === 2 ? "75,82,88" : c.rank === 3 ? "129,73,42" : "36,76,91";
+                    drawInkBadgeWash(ctx, cx0, rowCY - 12, pillW, 24, 12, rgb, 0.125, 0.34);
+                } else {
+                    rr(ctx, cx0, rowCY - 12, pillW, 24, 12);
+                    ctx.fillStyle = pillBg[c.rank] || pillBg.def;
+                    ctx.fill();
+                    ctx.strokeStyle = hexToRgba(rc.startsWith("#") ? rc : "#94b2ff", .38);
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
                 ctx.fillStyle = rc;
                 ctx.fillText(r.rankText, cx0 + (pillW - mw(r.rankText, F.pill)) / 2, rowCY);
             }
@@ -644,9 +662,13 @@ async function exportScoreCard() {
             if (r.fw) {
                 const [fwT, fwB] = fwTheme[c.fw === "custom" ? "custom" : "ahg"];
                 const fwW = mw(r.fw, F.sub) + 16;
-                rr(ctx, bx, rowCY - 9.5, fwW, 19, 9.5);
-                ctx.fillStyle = fwB;
-                ctx.fill();
+                if (ink) {
+                    drawInkBadgeWash(ctx, bx, rowCY - 9.5, fwW, 19, 9.5, c.fw === "custom" ? "29,87,68" : "43,79,97", 0.095, 0.22);
+                } else {
+                    rr(ctx, bx, rowCY - 9.5, fwW, 19, 9.5);
+                    ctx.fillStyle = fwB;
+                    ctx.fill();
+                }
                 ctx.font = F.sub;
                 ctx.fillStyle = dim ? P.faint : fwT;
                 ctx.fillText(r.fw, bx + 8, rowCY);
@@ -676,9 +698,13 @@ async function exportScoreCard() {
             ctx.fillStyle = dim ? P.faint : P.text;
             if (r.legacy && !dim && !c.failed) {
                 const badgeW = mw("旧评估", F.badge) + 14;
-                rr(ctx, scoreR - badgeW, rowCY - 8, badgeW, 16, 8);
-                ctx.fillStyle = ink ? "rgba(42,34,26,.075)" : (dark ? "rgba(148,178,255,.10)" : "rgba(31,51,110,.07)");
-                ctx.fill();
+                if (ink) {
+                    drawInkBadgeWash(ctx, scoreR - badgeW, rowCY - 8, badgeW, 16, 8, "78,71,62", 0.085, 0.20);
+                } else {
+                    rr(ctx, scoreR - badgeW, rowCY - 8, badgeW, 16, 8);
+                    ctx.fillStyle = dark ? "rgba(148,178,255,.10)" : "rgba(31,51,110,.07)";
+                    ctx.fill();
+                }
                 ctx.font = F.badge;
                 ctx.fillStyle = P.dim;
                 ctx.fillText("旧评估", scoreR - badgeW + 7, rowCY);
@@ -714,12 +740,11 @@ async function exportScoreCard() {
             const stampX = cardX + cardW - CARD_PAD_X - stampSize / 2;
             let cursorR = cardX + cardW - CARD_PAD_X - stampSize - 8;
             if (inkAssets.emblemImg) {
-                const emSize = 20;
+                const emSize = 22;
                 ctx.save();
                 ctx.shadowBlur = 0;
                 ctx.globalCompositeOperation = "multiply";
-                ctx.globalAlpha = 0.62;
-                ctx.filter = "sepia(0.35) contrast(0.92)";
+                ctx.globalAlpha = 0.85;
                 ctx.drawImage(inkAssets.emblemImg, cursorR - emSize, footCY - emSize / 2, emSize, emSize);
                 ctx.restore();
                 cursorR -= emSize + 7;
