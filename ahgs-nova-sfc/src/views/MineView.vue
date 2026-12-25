@@ -5,6 +5,7 @@ import { FW_LABEL, STATUS_LABEL, isViolationFlag, isReviewPendingFlag, REVIEW_PE
 import { store, toast, setSession, openSubmissionDrawer, setExportTheme } from "../lib/store";
 import { navToCurve } from "../lib/router";
 import { downloadBlob, fileStamp, fmtObj, fmtTokens, fmtTime, fullName, parseServerTime, isAscend, fullNum } from "../lib/format";
+import { INK_PALETTE, INK_FW_THEME, INK_PILL_BG, drawInkBackdrop, drawInkCardDecor, drawInkFrame, drawInkRule, drawSealStamp } from "../lib/exportInk";
 import Sparkline from "../charts/Sparkline.vue";
 import FwBadge from "../components/FwBadge.vue";
 import SrcBadge from "../components/SrcBadge.vue";
@@ -170,7 +171,7 @@ function jumpTo(key) {
     });
 }
 
-/* ---------- 成绩海报导出（Canvas 手绘，无第三方依赖；配色默认跟随当前明暗主题，也可固定为亮色 / 暗色） ---------- */
+/* ---------- 成绩海报导出（Canvas 手绘，无第三方依赖；支持默认 / 亮色 / 暗色 / 水墨） ---------- */
 const imgBusy = ref(false);      // 正在生成图片
 const imgCooldown = ref(false);  // 导出完成后的短暂冷却，防止快速连点重复导出
 const imgSuccess = ref(true);    // 冷却期间展示的结果提示（成功/失败）
@@ -179,7 +180,7 @@ const exportBtnLabel = computed(() => {
     if (imgCooldown.value) return imgSuccess.value ? "✅ 导出成功" : "❌ 导出失败";
     return "📤 导出成绩图";
 });
-/** 成绩图风格：auto = 跟随当前明暗主题（默认）；light / dark = 固定导出为亮色 / 暗色。
+/** 成绩图风格：auto = 跟随当前明暗主题（默认）；light / dark = 固定亮暗色；ink = 传统水墨宣纸。
  *  值在 store.exportTheme（localStorage 持久化）：标题行与名次卡弹窗两处下拉、其它标签页共用同一份 */
 const exportTheme = computed({ get: () => store.exportTheme, set: setExportTheme });
 
@@ -286,15 +287,18 @@ async function exportScoreCard() {
         if (!cards.length) throw new Error("暂无可导出的成绩数据，请稍后重试");
         const now = new Date();
 
-        // 主题配色：直接读取页面 CSS 变量。「默认」与当前明暗主题一致；选了亮色 / 暗色则导出为对应风格
+        // 主题配色：默认跟随当前明暗主题；亮/暗色经隐藏探针读取 CSS 变量；水墨使用独立宣纸丹青色板
         const mode = exportTheme.value;
+        const ink = mode === "ink";
         const fixed = mode === "light" || mode === "dark";
-        const dark = fixed
-            ? mode === "dark"
-            : (document.documentElement.getAttribute("data-theme") || store.theme || "dark") !== "light";
-        const vars = readThemeVars(fixed ? mode : null);
+        const dark = ink
+            ? false
+            : fixed
+                ? mode === "dark"
+                : (document.documentElement.getAttribute("data-theme") || store.theme || "dark") !== "light";
+        const vars = ink ? {} : readThemeVars(fixed ? mode : null);
         const v = n => vars[n] || "";
-        const P = {
+        const P = ink ? { ...INK_PALETTE } : {
             text: v("--text") || "#e8eeff",
             dim: v("--text-dim") || "#9aa8cc",
             faint: v("--text-faint") || "#67769c",
@@ -313,22 +317,24 @@ async function exportScoreCard() {
             bgBottom: v("--bg-soft") || v("--bg") || "#0b1224",
         };
         // 名次徽章底色（与名次卡 rank-pill 同款）
-        const pillBg = {
+        const pillBg = ink ? INK_PILL_BG : {
             1: "rgba(251,191,36,.15)",
             2: "rgba(148,163,184,.15)",
             3: "rgba(232,160,108,.15)",
             def: dark ? "rgba(34,211,238,.11)" : "rgba(8,145,178,.09)",
         };
         // 框架徽章配色（跟随主题对比度令牌）
-        const fwTheme = {
+        const fwTheme = ink ? INK_FW_THEME : {
             custom: [v("--fw-custom-fg") || "#6ee7b7", v("--fw-custom-bg") || "rgba(52,211,153,.14)"],
             ahg: [v("--fw-ahg-fg") || "#c4b5fd", v("--fw-ahg-bg") || "rgba(167,139,250,.14)"],
         };
 
-        const sans = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+        const sans = ink
+            ? '"Songti SC","STSong","Noto Serif SC","SimSun","Microsoft YaHei",serif'
+            : '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
         const mono = '"JetBrains Mono",Consolas,monospace';
         const F = {
-            title: `700 19px ${sans}`, user: `600 13.5px ${sans}`,
+            title: `${ink ? 700 : 700} ${ink ? 20 : 19}px ${sans}`, user: `600 13.5px ${sans}`,
             meta: `500 12.5px ${sans}`, clock: `500 12.5px ${mono}`,
             head: `600 11.5px ${sans}`,
             name: `600 15.5px ${sans}`, sub: `500 12px ${sans}`, model: `400 12.5px ${mono}`,
@@ -345,7 +351,7 @@ async function exportScoreCard() {
                 c,
                 dim: !c.participated,
                 legacy,
-                rankText: c.failed ? "🚫 未过" : (c.participated && c.rank != null ? `第 ${c.rank} 名` : "未参加"),
+                rankText: c.failed ? (ink ? "未过" : "🚫 未过") : (c.participated && c.rank != null ? `第 ${c.rank} 名` : "未参加"),
                 name: c.shortName,
                 fw: c.fw ? (FW_LABEL[c.fw] || "AHG") : "",
                 model: c.model || "",
@@ -388,49 +394,59 @@ async function exportScoreCard() {
         const ctx = cv.getContext("2d");
         ctx.scale(dpr, dpr);
 
-        // 背景：主题底色 + 柔和径向氛围光晕
-        const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-        bgGrad.addColorStop(0, P.bgTop);
-        bgGrad.addColorStop(1, P.bgBottom);
-        ctx.fillStyle = bgGrad;
-        ctx.fillRect(0, 0, W, H);
-        const g1 = ctx.createRadialGradient(W * 0.14, H * 0.08, 0, W * 0.14, H * 0.08, W * 0.55);
-        g1.addColorStop(0, dark ? "rgba(34,211,238,.13)" : "rgba(8,145,178,.09)");
-        g1.addColorStop(1, "transparent");
-        ctx.fillStyle = g1;
-        ctx.fillRect(0, 0, W, H);
-        const g2 = ctx.createRadialGradient(W * 0.88, H * 0.9, 0, W * 0.88, H * 0.9, W * 0.5);
-        g2.addColorStop(0, dark ? "rgba(167,139,250,.11)" : "rgba(124,58,237,.07)");
-        g2.addColorStop(1, "transparent");
-        ctx.fillStyle = g2;
-        ctx.fillRect(0, 0, W, H);
+        // 背景：水墨风绘制宣纸远山画芯；亮/暗色使用主题渐变底色 + 柔和径向氛围光晕
+        if (ink) {
+            drawInkBackdrop(ctx, W, H);
+        } else {
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+            bgGrad.addColorStop(0, P.bgTop);
+            bgGrad.addColorStop(1, P.bgBottom);
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, W, H);
+            const g1 = ctx.createRadialGradient(W * 0.14, H * 0.08, 0, W * 0.14, H * 0.08, W * 0.55);
+            g1.addColorStop(0, dark ? "rgba(34,211,238,.13)" : "rgba(8,145,178,.09)");
+            g1.addColorStop(1, "transparent");
+            ctx.fillStyle = g1;
+            ctx.fillRect(0, 0, W, H);
+            const g2 = ctx.createRadialGradient(W * 0.88, H * 0.9, 0, W * 0.88, H * 0.9, W * 0.5);
+            g2.addColorStop(0, dark ? "rgba(167,139,250,.11)" : "rgba(124,58,237,.07)");
+            g2.addColorStop(1, "transparent");
+            ctx.fillStyle = g2;
+            ctx.fillRect(0, 0, W, H);
+        }
 
-        // 主卡片 + 顶部渐变流光饰条
+        // 主卡片 + 顶部饰条 / 水墨宣纸肌理与双线画框
         const cardX = M, cardY = M;
+        const cardR = ink ? 6 : 16;
         ctx.save();
-        ctx.shadowColor = dark ? "rgba(0,0,0,.55)" : "rgba(31,51,110,.16)";
-        ctx.shadowBlur = 42;
-        ctx.shadowOffsetY = 14;
-        rr(ctx, cardX, cardY, cardW, cardH, 16);
+        ctx.shadowColor = ink ? "rgba(58,44,28,.16)" : (dark ? "rgba(0,0,0,.55)" : "rgba(31,51,110,.16)");
+        ctx.shadowBlur = ink ? 34 : 42;
+        ctx.shadowOffsetY = ink ? 12 : 14;
+        rr(ctx, cardX, cardY, cardW, cardH, cardR);
         ctx.fillStyle = P.card;
         ctx.fill();
         ctx.restore();
 
-        ctx.save();
-        rr(ctx, cardX, cardY, cardW, cardH, 16);
-        ctx.clip();
-        const topBar = ctx.createLinearGradient(cardX, 0, cardX + cardW, 0);
-        topBar.addColorStop(0, "#22d3ee");
-        topBar.addColorStop(0.6, "#a78bfa");
-        topBar.addColorStop(1, "#f472b6");
-        ctx.fillStyle = topBar;
-        ctx.fillRect(cardX, cardY, cardW, 3.5);
-        ctx.restore();
+        if (ink) {
+            drawInkCardDecor(ctx, cardX, cardY, cardW, cardH);
+            drawInkFrame(ctx, cardX, cardY, cardW, cardH);
+        } else {
+            ctx.save();
+            rr(ctx, cardX, cardY, cardW, cardH, cardR);
+            ctx.clip();
+            const topBar = ctx.createLinearGradient(cardX, 0, cardX + cardW, 0);
+            topBar.addColorStop(0, "#22d3ee");
+            topBar.addColorStop(0.6, "#a78bfa");
+            topBar.addColorStop(1, "#f472b6");
+            ctx.fillStyle = topBar;
+            ctx.fillRect(cardX, cardY, cardW, 3.5);
+            ctx.restore();
 
-        rr(ctx, cardX, cardY, cardW, cardH, 16);
-        ctx.strokeStyle = P.border;
-        ctx.lineWidth = 1;
-        ctx.stroke();
+            rr(ctx, cardX, cardY, cardW, cardH, cardR);
+            ctx.strokeStyle = P.border;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
         ctx.textBaseline = "middle";
 
         // 列位置：名次/赛道左对齐，其余按内容宽从右往左排（右对齐）
@@ -440,13 +456,18 @@ async function exportScoreCard() {
         const cntR = lastR - lastW - CONT_GAP, tokR = cntR - cntW - CONT_GAP;
         const gapR = tokR - tokW - CONT_GAP;
 
-        // 头部：🏆 各赛道名次 + 右侧用户头像徽章（或首字母圆形头像）与昵称
+        // 头部：🏆 各赛道名次（水墨风换作朱砂方印「榜」）+ 右侧用户头像徽章与昵称
         const headCY = cardY + 20 + 14;
         ctx.font = F.title;
         ctx.fillStyle = P.text;
-        ctx.fillText("🏆", cx0, headCY);
-        const trophyW = mw("🏆", F.title);
-        ctx.fillText("各赛道名次", cx0 + trophyW + 8, headCY);
+        if (ink) {
+            drawSealStamp(ctx, cx0 + 11, headCY, 22, "榜");
+            ctx.fillText("各赛道名次", cx0 + 30, headCY + 0.5);
+        } else {
+            ctx.fillText("🏆", cx0, headCY);
+            const trophyW = mw("🏆", F.title);
+            ctx.fillText("各赛道名次", cx0 + trophyW + 8, headCY);
+        }
 
         const userLabel = fullName(store.user);
         const avR = 13;
@@ -463,7 +484,7 @@ async function exportScoreCard() {
         ctx.lineWidth = 1;
         ctx.stroke();
         ctx.font = `700 12px ${sans}`;
-        ctx.fillStyle = P.accent;
+        ctx.fillStyle = ink ? P.seal : P.accent;
         const initCh = (userLabel[0] || "?").toUpperCase();
         ctx.fillText(initCh, avCX - mw(initCh, ctx.font) / 2, headCY + 0.5);
         ctx.restore();
@@ -528,12 +549,16 @@ async function exportScoreCard() {
         headCell("提交", "send", cntR);
         headCell("最近提交", "clock", lastR);
         headCell("最好成绩", "target", scoreR);
-        ctx.strokeStyle = P.border;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(cx0, colHeadCY + 14);
-        ctx.lineTo(cardX + cardW - CARD_PAD_X, colHeadCY + 14);
-        ctx.stroke();
+        if (ink) {
+            drawInkRule(ctx, cx0, cardX + cardW - CARD_PAD_X, colHeadCY + 14, 0.28);
+        } else {
+            ctx.strokeStyle = P.border;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(cx0, colHeadCY + 14);
+            ctx.lineTo(cardX + cardW - CARD_PAD_X, colHeadCY + 14);
+            ctx.stroke();
+        }
 
         // 各赛道行（已参与按名次在前，未参与置底置灰）
         const rowsTop = colHeadCY + 14;
@@ -546,14 +571,14 @@ async function exportScoreCard() {
             // 前三高亮行底色 / 已参与行微弱分隔
             if (!dim && c.rank != null && c.rank <= 3) {
                 const topGrad = ctx.createLinearGradient(cx0 - 6, 0, cardX + cardW - CARD_PAD_X + 6, 0);
-                topGrad.addColorStop(0, "rgba(251,191,36,.09)");
+                topGrad.addColorStop(0, ink ? (c.rank === 1 ? "rgba(184,59,42,.058)" : "rgba(158,109,36,.048)") : "rgba(251,191,36,.09)");
                 topGrad.addColorStop(0.65, "transparent");
-                rr(ctx, cx0 - 6, y + 2, cardW - CARD_PAD_X * 2 + 12, ROW_H - 4, 8);
+                rr(ctx, cx0 - 6, y + 2, cardW - CARD_PAD_X * 2 + 12, ROW_H - 4, ink ? 4 : 8);
                 ctx.fillStyle = topGrad;
                 ctx.fill();
             } else if (!dim) {
-                rr(ctx, cx0 - 6, y + 2, cardW - CARD_PAD_X * 2 + 12, ROW_H - 4, 8);
-                ctx.fillStyle = dark ? "rgba(148,178,255,.03)" : "rgba(31,51,110,.025)";
+                rr(ctx, cx0 - 6, y + 2, cardW - CARD_PAD_X * 2 + 12, ROW_H - 4, ink ? 4 : 8);
+                ctx.fillStyle = ink ? "rgba(42,36,30,.022)" : (dark ? "rgba(148,178,255,.03)" : "rgba(31,51,110,.025)");
                 ctx.fill();
             }
 
@@ -566,26 +591,27 @@ async function exportScoreCard() {
                 ctx.stroke();
             }
 
-            // 名次（圆角徽章，与名次卡 rank-pill 同款；未过为红字，未参加为统一宽度灰徽章）
+            // 名次（圆角徽章，水墨风改为利落小方章；未过为红字，未参加为统一宽度灰徽章）
             ctx.font = F.pill;
+            const pillR = ink ? 4 : 12;
             if (c.failed) {
                 ctx.fillStyle = P.bad;
                 ctx.fillText(r.rankText, cx0, rowCY);
             } else if (dim) {
-                rr(ctx, cx0, rowCY - 12, pillW, 24, 12);
-                ctx.fillStyle = dark ? "rgba(148,163,184,.08)" : "rgba(100,116,139,.08)";
+                rr(ctx, cx0, rowCY - 12, pillW, 24, pillR);
+                ctx.fillStyle = ink ? "rgba(140,131,118,.075)" : (dark ? "rgba(148,163,184,.08)" : "rgba(100,116,139,.08)");
                 ctx.fill();
-                ctx.strokeStyle = dark ? "rgba(148,163,184,.16)" : "rgba(100,116,139,.16)";
+                ctx.strokeStyle = ink ? "rgba(140,131,118,.22)" : (dark ? "rgba(148,163,184,.16)" : "rgba(100,116,139,.16)");
                 ctx.lineWidth = 1;
                 ctx.stroke();
                 ctx.fillStyle = P.faint;
                 ctx.fillText(r.rankText, cx0 + (pillW - mw(r.rankText, F.pill)) / 2, rowCY);
             } else {
-                const rc = c.rank === 1 ? P.gold : c.rank === 2 ? P.silver : c.rank === 3 ? P.bronze : (v("--src-local-fg") || P.accent);
-                rr(ctx, cx0, rowCY - 12, pillW, 24, 12);
+                const rc = c.rank === 1 ? (ink ? P.seal : P.gold) : c.rank === 2 ? P.silver : c.rank === 3 ? P.bronze : (v("--src-local-fg") || P.accent);
+                rr(ctx, cx0, rowCY - 12, pillW, 24, pillR);
                 ctx.fillStyle = pillBg[c.rank] || pillBg.def;
                 ctx.fill();
-                ctx.strokeStyle = hexToRgba(rc.startsWith("#") ? rc : "#94b2ff", .38);
+                ctx.strokeStyle = hexToRgba(rc.startsWith("#") ? rc : "#94b2ff", ink ? .32 : .38);
                 ctx.lineWidth = 1;
                 ctx.stroke();
                 ctx.fillStyle = rc;
@@ -600,7 +626,7 @@ async function exportScoreCard() {
             if (r.fw) {
                 const [fwT, fwB] = fwTheme[c.fw === "custom" ? "custom" : "ahg"];
                 const fwW = mw(r.fw, F.sub) + 16;
-                rr(ctx, bx, rowCY - 9.5, fwW, 19, 9.5);
+                rr(ctx, bx, rowCY - 9.5, fwW, 19, ink ? 3.5 : 9.5);
                 ctx.fillStyle = fwB;
                 ctx.fill();
                 ctx.font = F.sub;
@@ -632,8 +658,8 @@ async function exportScoreCard() {
             ctx.fillStyle = dim ? P.faint : P.text;
             if (r.legacy && !dim && !c.failed) {
                 const badgeW = mw("旧评估", F.badge) + 14;
-                rr(ctx, scoreR - badgeW, rowCY - 8, badgeW, 16, 8);
-                ctx.fillStyle = dark ? "rgba(148,178,255,.10)" : "rgba(31,51,110,.07)";
+                rr(ctx, scoreR - badgeW, rowCY - 8, badgeW, 16, ink ? 3 : 8);
+                ctx.fillStyle = ink ? "rgba(42,36,30,.065)" : (dark ? "rgba(148,178,255,.10)" : "rgba(31,51,110,.07)");
                 ctx.fill();
                 ctx.font = F.badge;
                 ctx.fillStyle = P.dim;
@@ -648,20 +674,31 @@ async function exportScoreCard() {
             y += ROW_H;
         }
 
-        // 页脚（准确说明 + 品牌署名，不重复时间戳）
+        // 页脚（准确说明 + 品牌署名，水墨风右下落一枚朱砂方印「印」）
         const footDivider = y + 10;
-        ctx.strokeStyle = P.border;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(cx0, footDivider);
-        ctx.lineTo(cardX + cardW - CARD_PAD_X, footDivider);
-        ctx.stroke();
+        if (ink) {
+            drawInkRule(ctx, cx0, cardX + cardW - CARD_PAD_X, footDivider, 0.28);
+        } else {
+            ctx.strokeStyle = P.border;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(cx0, footDivider);
+            ctx.lineTo(cardX + cardW - CARD_PAD_X, footDivider);
+            ctx.stroke();
+        }
         const footCY = footDivider + 16;
         ctx.font = F.foot;
         ctx.fillStyle = P.faint;
         ctx.fillText("成绩为当前排名用分（ranking_score）· 数值优劣按各赛道规则", cx0, footCY);
         const brand = `AHGS NOVA · 成绩快照`;
-        ctx.fillText(brand, cardX + cardW - CARD_PAD_X - mw(brand, F.foot), footCY);
+        if (ink) {
+            const stampSize = 18;
+            const brandRight = cardX + cardW - CARD_PAD_X - stampSize - 8;
+            ctx.fillText(brand, brandRight - mw(brand, F.foot), footCY);
+            drawSealStamp(ctx, cardX + cardW - CARD_PAD_X - stampSize / 2, footCY, stampSize, "佳绩");
+        } else {
+            ctx.fillText(brand, cardX + cardW - CARD_PAD_X - mw(brand, F.foot), footCY);
+        }
 
         const blob = await new Promise(res => cv.toBlob(res, "image/png"));
         if (!blob) throw new Error("画布导出失败");
@@ -1118,6 +1155,7 @@ async function savePassword() {
                     <option value="auto">默认</option>
                     <option value="light">亮色</option>
                     <option value="dark">暗色</option>
+                    <option value="ink">水墨</option>
                 </select>
                 <button class="btn small" style="margin-left: 8px" :disabled="imgBusy || imgCooldown"
                     title="把各赛道名次与成绩导出为一张图片" @click="exportScoreCard">{{ exportBtnLabel }}</button>
@@ -1408,6 +1446,7 @@ async function savePassword() {
                     <option value="auto">默认</option>
                     <option value="light">亮色</option>
                     <option value="dark">暗色</option>
+                    <option value="ink">水墨</option>
                 </select>
                 <button class="btn small" style="margin-left: 8px; margin-right: 10px" :disabled="imgBusy || imgCooldown"
                     title="把各赛道名次与成绩导出为一张图片" @click="exportScoreCard">{{ exportBtnLabel }}</button>

@@ -3,8 +3,8 @@ import { reactive } from "vue";
 import { LS } from "./constants";
 import { getStoredUser } from "./api";
 
-/** 成绩图导出风格的可选值：auto 跟随当前明暗主题（默认）/ light / dark 固定为亮色 / 暗色 */
-const EXPORT_THEMES = new Set(["auto", "light", "dark"]);
+/** 成绩图导出风格的可选值：auto 跟随当前明暗主题（默认）/ light / dark / ink（水墨宣纸） */
+const EXPORT_THEMES = new Set(["auto", "light", "dark", "ink"]);
 const normExportTheme = t => (EXPORT_THEMES.has(t) ? t : "auto");
 
 export const store = reactive({
