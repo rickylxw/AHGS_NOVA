@@ -13,6 +13,7 @@ export const LS = {
     api: "nova_api_base",
     theme: "nova_theme",
     remember: "ahgs_remember",
+    exportTheme: "nova_export_theme",
 };
 
 export const FW_LABEL = {

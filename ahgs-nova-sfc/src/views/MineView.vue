@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 import { api, fetchInstances, getToken, getStoredUser } from "../lib/api";
 import { FW_LABEL, STATUS_LABEL, isViolationFlag, isReviewPendingFlag, REVIEW_PENDING_LABEL } from "../lib/constants";
-import { store, toast, setSession, openSubmissionDrawer } from "../lib/store";
+import { store, toast, setSession, openSubmissionDrawer, setExportTheme } from "../lib/store";
 import { navToCurve } from "../lib/router";
 import { downloadBlob, fileStamp, fmtObj, fmtTokens, fmtTime, fullName, parseServerTime, isAscend, fullNum } from "../lib/format";
 import Sparkline from "../charts/Sparkline.vue";
@@ -179,8 +179,9 @@ const exportBtnLabel = computed(() => {
     if (imgCooldown.value) return imgSuccess.value ? "✅ 导出成功" : "❌ 导出失败";
     return "📤 导出成绩图";
 });
-/** 成绩图风格：auto = 跟随当前明暗主题（默认）；light / dark = 固定导出为亮色 / 暗色 */
-const exportTheme = ref("auto");
+/** 成绩图风格：auto = 跟随当前明暗主题（默认）；light / dark = 固定导出为亮色 / 暗色。
+ *  值在 store.exportTheme（localStorage 持久化）：标题行与名次卡弹窗两处下拉、其它标签页共用同一份 */
+const exportTheme = computed({ get: () => store.exportTheme, set: setExportTheme });
 
 function hexToRgba(hex, a) {
     const m = /^#([0-9a-f]{6})$/i.exec(hex || "");
