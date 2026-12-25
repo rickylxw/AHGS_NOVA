@@ -417,7 +417,7 @@ async function exportScoreCard() {
 
         // 主卡片 + 顶部饰条 / 水墨宣纸肌理与双线画框
         const cardX = M, cardY = M;
-        const cardR = ink ? 6 : 16;
+        const cardR = ink ? 2 : 16;
         ctx.save();
         ctx.shadowColor = ink ? "rgba(58,44,28,.16)" : (dark ? "rgba(0,0,0,.55)" : "rgba(31,51,110,.16)");
         ctx.shadowBlur = ink ? 34 : 42;
@@ -692,7 +692,7 @@ async function exportScoreCard() {
         ctx.fillText("成绩为当前排名用分（ranking_score）· 数值优劣按各赛道规则", cx0, footCY);
         const brand = `AHGS NOVA · 成绩快照`;
         if (ink) {
-            const stampSize = 18;
+            const stampSize = 21;
             const brandRight = cardX + cardW - CARD_PAD_X - stampSize - 8;
             ctx.fillText(brand, brandRight - mw(brand, F.foot), footCY);
             drawSealStamp(ctx, cardX + cardW - CARD_PAD_X - stampSize / 2, footCY, stampSize, "佳绩");

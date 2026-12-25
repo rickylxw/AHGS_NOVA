@@ -141,9 +141,10 @@ export function drawInkBackdrop(ctx, W, H) {
     ctx.fillStyle = g2;
     ctx.fillRect(0, 0, W, H);
 
-    // 远山微露于画幅下部
-    drawMountainLayer(ctx, W, H, H - 24, 95, 2.2, 0.7, "56,64,70", 0.08, 56);
-    drawMountainLayer(ctx, W, H, H - 8, 62, 3.1, 2.4, "42,40,36", 0.09, 44);
+    // 远山微露于画幅下部（三层晕染，层次分明而留白舒朗）
+    drawMountainLayer(ctx, W, H, H - 30, 118, 2.0, 0.55, "64,76,82", 0.095, 72);
+    drawMountainLayer(ctx, W, H, H - 16, 86, 2.8, 1.9, "50,58,62", 0.115, 58);
+    drawMountainLayer(ctx, W, H, H - 4, 52, 3.6, 3.25, "38,36,32", 0.125, 40);
 
     // 四周轻微做旧暗角
     const vig = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.32, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
@@ -176,7 +177,7 @@ function drawSubtleBamboo(ctx, cardX, cardY, cardW) {
     ctx.save();
     ctx.lineCap = "round";
 
-    // 主枝（两节轻弧）
+    // 主枝（三节轻弧）
     const pts = [
         [startX + 18, startY + 2],
         [startX - 18, startY + 42],
@@ -186,15 +187,15 @@ function drawSubtleBamboo(ctx, cardX, cardY, cardW) {
     for (let i = 0; i < pts.length - 1; i++) {
         const [x1, y1] = pts[i];
         const [x2, y2] = pts[i + 1];
-        ctx.strokeStyle = `rgba(38,44,40,${0.085 - i * 0.014})`;
-        ctx.lineWidth = 2.4 - i * 0.55;
+        ctx.strokeStyle = `rgba(38,44,40,${0.14 - i * 0.022})`;
+        ctx.lineWidth = 2.5 - i * 0.55;
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
         ctx.stroke();
         // 竹节微顿
-        ctx.strokeStyle = `rgba(38,44,40,${0.10 - i * 0.015})`;
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = `rgba(38,44,40,${0.17 - i * 0.025})`;
+        ctx.lineWidth = 1.7;
         ctx.beginPath();
         ctx.moveTo(x2 - 3.5, y2 - 1.5);
         ctx.lineTo(x2 + 3.5, y2 + 1.5);
@@ -202,22 +203,24 @@ function drawSubtleBamboo(ctx, cardX, cardY, cardW) {
     }
 
     // 右上细枝
-    ctx.strokeStyle = "rgba(38,44,40,.065)";
-    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = "rgba(38,44,40,.105)";
+    ctx.lineWidth = 1.15;
     ctx.beginPath();
     ctx.moveTo(pts[1][0], pts[1][1]);
     ctx.quadraticCurveTo(pts[1][0] - 46, pts[1][1] - 4, pts[1][0] - 92, pts[1][1] + 10);
     ctx.stroke();
 
-    // 三组疏落竹叶
+    // 疏落竹叶（浓淡相间，自然垂落）
     const leaves = [
-        [pts[1][0] - 6, pts[1][1] + 2, 2.55, 42, 4.6, "rgba(34,42,38,.085)"],
-        [pts[1][0] - 6, pts[1][1] + 2, 2.88, 36, 4.0, "rgba(44,58,52,.068)"],
-        [pts[1][0] - 6, pts[1][1] + 2, 2.18, 28, 3.4, "rgba(34,42,38,.062)"],
-        [pts[2][0] - 2, pts[2][1], 2.68, 38, 4.2, "rgba(34,42,38,.072)"],
-        [pts[2][0] - 2, pts[2][1], 2.34, 30, 3.5, "rgba(44,58,52,.055)"],
-        [pts[1][0] - 72, pts[1][1] + 6, 2.95, 30, 3.4, "rgba(34,42,38,.055)"],
-        [pts[1][0] - 72, pts[1][1] + 6, 2.58, 24, 2.9, "rgba(34,42,38,.045)"],
+        [pts[1][0] - 6, pts[1][1] + 2, 2.55, 44, 4.8, "rgba(32,40,36,.135)"],
+        [pts[1][0] - 6, pts[1][1] + 2, 2.88, 38, 4.2, "rgba(44,58,52,.105)"],
+        [pts[1][0] - 6, pts[1][1] + 2, 2.18, 30, 3.6, "rgba(32,40,36,.095)"],
+        [pts[2][0] - 2, pts[2][1], 2.68, 40, 4.4, "rgba(32,40,36,.115)"],
+        [pts[2][0] - 2, pts[2][1], 2.34, 32, 3.7, "rgba(44,58,52,.088)"],
+        [pts[1][0] - 72, pts[1][1] + 6, 2.95, 32, 3.5, "rgba(32,40,36,.085)"],
+        [pts[1][0] - 72, pts[1][1] + 6, 2.58, 26, 3.0, "rgba(32,40,36,.072)"],
+        [pts[0][0] - 2, pts[0][1] + 14, 1.88, 34, 3.8, "rgba(36,46,42,.082)"],
+        [pts[0][0] - 2, pts[0][1] + 14, 2.22, 26, 3.1, "rgba(36,46,42,.065)"],
     ];
     for (const l of leaves) drawBambooLeaf(ctx, ...l);
     ctx.restore();
@@ -227,31 +230,31 @@ function drawSubtleBamboo(ctx, cardX, cardY, cardW) {
 export function drawInkCardDecor(ctx, cardX, cardY, cardW, cardH) {
     ctx.save();
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(cardX, cardY, cardW, cardH, 6);
+    if (ctx.roundRect) ctx.roundRect(cardX, cardY, cardW, cardH, 2);
     else ctx.rect(cardX, cardY, cardW, cardH);
     ctx.clip();
 
     // 卡片宣纸肌理
     drawPaperTexture(ctx, cardX, cardY, cardW, cardH, 2048, Math.min(480, Math.round((cardW * cardH) / 1600)), 0.72);
 
-    // 极淡云雾山水落于卡片左下/右下留白处（严格低透明度，不干扰数据阅读）
+    // 极淡云雾山水落于卡片下部留白处（柔和晕染，不干扰数据阅读）
     ctx.save();
     ctx.translate(cardX, cardY);
-    drawMountainLayer(ctx, cardW, cardH, cardH - 18, Math.min(86, cardH * 0.2), 2.5, 1.35, "48,58,64", 0.042, 42);
-    drawMountainLayer(ctx, cardW, cardH, cardH - 6, Math.min(54, cardH * 0.13), 3.6, 3.1, "40,38,34", 0.036, 32);
+    drawMountainLayer(ctx, cardW, cardH, cardH - 22, Math.min(96, cardH * 0.24), 2.3, 1.25, "54,68,74", 0.062, 52);
+    drawMountainLayer(ctx, cardW, cardH, cardH - 6, Math.min(60, cardH * 0.15), 3.4, 3.05, "40,38,34", 0.052, 36);
     ctx.restore();
 
     // 右上淡墨竹枝
     drawSubtleBamboo(ctx, cardX, cardY, cardW);
 
-    // 顶部细饰线：黛蓝渐入浓墨再淡出，左端一笔朱砂点题
+    // 顶部细饰线：落于内框上方，朱砂点题后渐入黛墨再淡出
     const topBar = ctx.createLinearGradient(cardX, 0, cardX + cardW, 0);
-    topBar.addColorStop(0, "rgba(184,59,42,.82)");
-    topBar.addColorStop(0.14, "rgba(44,79,95,.72)");
-    topBar.addColorStop(0.55, "rgba(30,27,24,.32)");
-    topBar.addColorStop(1, "rgba(44,79,95,.08)");
+    topBar.addColorStop(0, "rgba(184,59,42,.72)");
+    topBar.addColorStop(0.16, "rgba(44,79,95,.62)");
+    topBar.addColorStop(0.55, "rgba(30,27,24,.26)");
+    topBar.addColorStop(1, "rgba(44,79,95,.04)");
     ctx.fillStyle = topBar;
-    ctx.fillRect(cardX, cardY, cardW, 3);
+    ctx.fillRect(cardX, cardY, cardW, 2.5);
 
     ctx.restore();
 }
