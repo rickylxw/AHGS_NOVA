@@ -5,7 +5,9 @@ import { FW_LABEL, STATUS_LABEL, isViolationFlag, isReviewPendingFlag, REVIEW_PE
 import { store, toast, setSession, openSubmissionDrawer, setExportTheme } from "../lib/store";
 import { navToCurve } from "../lib/router";
 import { downloadBlob, fileStamp, fmtObj, fmtTokens, fmtTime, fullName, parseServerTime, isAscend, fullNum } from "../lib/format";
-import { INK_PALETTE, INK_FW_THEME, INK_PILL_BG, drawInkBackdrop, drawInkCardDecor, drawInkFrame, drawInkRule, drawSealStamp } from "../lib/exportInk";
+import { INK_PALETTE, INK_FW_THEME, INK_PILL_BG, drawInkBackdrop, drawInkCardDecor, drawInkFrame, drawInkRule, drawSealStamp, loadInkAsset } from "../lib/exportInk";
+import seuPineUrl from "../assets/seu-pine.svg";
+import seuEmblemUrl from "../assets/seu-emblem.svg";
 import Sparkline from "../charts/Sparkline.vue";
 import FwBadge from "../components/FwBadge.vue";
 import SrcBadge from "../components/SrcBadge.vue";
@@ -437,8 +439,12 @@ async function exportScoreCard() {
         ctx.fill();
         ctx.restore();
 
+        const inkAssets = ink
+            ? await Promise.all([loadInkAsset(seuPineUrl), loadInkAsset(seuEmblemUrl)]).then(([pineImg, emblemImg]) => ({ pineImg, emblemImg }))
+            : {};
+
         if (ink) {
-            drawInkCardDecor(ctx, cardX, cardY, cardW, cardH, cardR);
+            drawInkCardDecor(ctx, cardX, cardY, cardW, cardH, cardR, inkAssets);
             drawInkFrame(ctx, cardX, cardY, cardW, cardH, cardR);
             // 极淡墨渗柔边，让毛笔楷书仿佛自然沁入宣纸纤维
             ctx.shadowColor = "rgba(30,24,18,.15)";
@@ -705,9 +711,21 @@ async function exportScoreCard() {
         const brand = `AHGS NOVA · 成绩快照`;
         if (ink) {
             const stampSize = 21;
-            const brandRight = cardX + cardW - CARD_PAD_X - stampSize - 8;
-            ctx.fillText(brand, brandRight - mw(brand, F.foot), footCY);
-            drawSealStamp(ctx, cardX + cardW - CARD_PAD_X - stampSize / 2, footCY, stampSize, "佳绩");
+            const stampX = cardX + cardW - CARD_PAD_X - stampSize / 2;
+            let cursorR = cardX + cardW - CARD_PAD_X - stampSize - 8;
+            if (inkAssets.emblemImg) {
+                const emSize = 20;
+                ctx.save();
+                ctx.shadowBlur = 0;
+                ctx.globalCompositeOperation = "multiply";
+                ctx.globalAlpha = 0.62;
+                ctx.filter = "sepia(0.35) contrast(0.92)";
+                ctx.drawImage(inkAssets.emblemImg, cursorR - emSize, footCY - emSize / 2, emSize, emSize);
+                ctx.restore();
+                cursorR -= emSize + 7;
+            }
+            ctx.fillText(brand, cursorR - mw(brand, F.foot), footCY);
+            drawSealStamp(ctx, stampX, footCY, stampSize, "佳绩");
         } else {
             ctx.fillText(brand, cardX + cardW - CARD_PAD_X - mw(brand, F.foot), footCY);
         }
